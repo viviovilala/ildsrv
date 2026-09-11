@@ -6,14 +6,25 @@ use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
 use kartik\grid\GridView;
 use yii\widgets\Pjax;
+use common\components\FrontendFeature;
 /* @var $this yii\web\View */
 /* @var $searchModel backend\models\search\BeritaSearch */
 /* @var $dataProvider yii\data\ActiveDataProvider */
 
 $this->title = 'Berita';
 $this->params['breadcrumbs'][] = $this->title;
+$newsEnabled = FrontendFeature::isEnabled(FrontendFeature::NEWS);
 ?>
 
+<div class="alert" style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:15px;background:#e8f5e9;border:1px solid #a5d6a7;color:#1b5e20;">
+    <strong>Segmen berita publik</strong>
+    <?= Html::beginForm(['toggle-news'], 'post', ['style' => 'margin:0;']) ?>
+    <label style="display:flex;align-items:center;gap:8px;margin:0;font-weight:600;cursor:pointer;">
+        <?= Html::checkbox('enabled', $newsEnabled, ['value' => '1', 'onchange' => 'this.form.submit()']) ?>
+        Tampilkan berita di halaman publik
+    </label>
+    <?= Html::endForm() ?>
+</div>
 
 <?php Pjax::begin(['enablePushState' => false]); ?>
 

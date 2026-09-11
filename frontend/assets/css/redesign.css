@@ -1324,6 +1324,16 @@ body {
 
 .contact-banner h1 {
     font: 700 52px var(--jdih-serif);
+
+    color: #fff !important;
+}
+
+.contact-banner p {
+    color: rgba(255, 255, 255, .88);
+}
+
+.contact-banner .jdih-eyebrow {
+    color: var(--jdih-gold);
 }
 
 .contact-grid {

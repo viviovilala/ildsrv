@@ -7,6 +7,7 @@ use yii\web\Controller;
 use yii\web\Response;
 use frontend\models\Dokumen;
 use frontend\models\Berita;
+use common\components\FrontendFeature;
 
 class SitemapController extends Controller
 {
@@ -48,14 +49,16 @@ class SitemapController extends Controller
             ];
         }
 
-        $berita = Berita::find()->select(['id', 'updated_at'])->where(['status' => 1])->orderBy(['id' => SORT_DESC])->asArray()->all();
-        foreach ($berita as $item) {
-            $urls[] = [
-                'loc' => Yii::$app->urlManager->createAbsoluteUrl(['/berita/view', 'id' => $item['id']]),
-                'changefreq' => 'weekly',
-                'priority' => '0.6',
-                'lastmod' => !empty($item['updated_at']) ? date('c', strtotime($item['updated_at'])) : null,
-            ];
+        if (FrontendFeature::isEnabled(FrontendFeature::NEWS)) {
+            $berita = Berita::find()->select(['id', 'updated_at'])->where(['status' => 1])->orderBy(['id' => SORT_DESC])->asArray()->all();
+            foreach ($berita as $item) {
+                $urls[] = [
+                    'loc' => Yii::$app->urlManager->createAbsoluteUrl(['/berita/view', 'id' => $item['id']]),
+                    'changefreq' => 'weekly',
+                    'priority' => '0.6',
+                    'lastmod' => !empty($item['updated_at']) ? date('c', strtotime($item['updated_at'])) : null,
+                ];
+            }
         }
 
         Yii::$app->response->format = Response::FORMAT_RAW;

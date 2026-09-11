@@ -3,11 +3,13 @@
 use yii\helpers\Html;
 use frontend\assets\AppAsset;
 use common\widgets\Alert;
+use common\components\FrontendFeature;
 use yii\helpers\Url;
 
 AppAsset::register($this);
 
 $siteName = 'JDIH UPNVJT';
+$newsEnabled = FrontendFeature::isEnabled(FrontendFeature::NEWS);
 
 /*
  * =========================================================
@@ -237,6 +239,7 @@ if (empty($this->params['description'])) {
             ) ?>
 
 
+            <?php if ($newsEnabled): ?>
             <?= Html::a(
                 'Berita',
                 ['/berita/index'],
@@ -247,6 +250,7 @@ if (empty($this->params['description'])) {
                             : ''
                 ]
             ) ?>
+            <?php endif; ?>
 
 
             <?= Html::a(

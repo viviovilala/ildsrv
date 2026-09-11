@@ -11,6 +11,7 @@ use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
 use yii\web\UploadedFile;
 use frontend\models\Dokumen;
+use common\components\FrontendFeature;
 
 class BeritaController extends Controller
 {
@@ -39,6 +40,7 @@ class BeritaController extends Controller
 
     public function actionIndex()
     {
+        $this->ensureNewsEnabled();
         $searchModel = new BeritaSearch();
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
         return $this->render('index', [
@@ -49,6 +51,7 @@ class BeritaController extends Controller
 
     public function actionView($id)
     {
+        $this->ensureNewsEnabled();
         $model = $this->findModel($id);
         if ($model->status !== null && (int) $model->status === 0) {
             throw new NotFoundHttpException('Berita tidak ditemukan atau belum dipublikasikan.');
@@ -112,6 +115,13 @@ class BeritaController extends Controller
             return $model;
         }
         throw new NotFoundHttpException('The requested page does not exist.');
+    }
+
+    private function ensureNewsEnabled()
+    {
+        if (!FrontendFeature::isEnabled(FrontendFeature::NEWS)) {
+            throw new NotFoundHttpException('Segmen berita tidak tersedia.');
+        }
     }
 
     public function actionParent($id)

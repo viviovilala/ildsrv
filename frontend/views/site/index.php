@@ -701,6 +701,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
     <!-- ==========================================================
          BERITA SEDIKIT
          ========================================================== -->
+    <?php if (!empty($newsEnabled)): ?>
     <?php
     /*
      * Gunakan data berita dari controller jika tersedia.
@@ -829,5 +830,6 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
 
         </div>
     </section>
+    <?php endif; ?>
 
 </div>

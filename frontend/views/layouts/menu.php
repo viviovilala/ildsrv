@@ -3,6 +3,7 @@
 use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\widgets\Menu;
+use common\components\FrontendFeature;
 
 
 /*
@@ -164,6 +165,7 @@ $menuItems = [
 
         'template' =>
             $linkTemplate('bi-newspaper'),
+        'visible' => FrontendFeature::isEnabled(FrontendFeature::NEWS),
     ],
 
 

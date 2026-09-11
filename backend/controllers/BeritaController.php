@@ -12,6 +12,7 @@ use yii\web\UploadedFile;
 use yii\web\Response;
 use backend\web\components\FileHelper;
 use backend\models\DokumenJdih;
+use common\components\FrontendFeature;
 
 /**
  * BeritaController implements the CRUD actions for Berita model.
@@ -28,6 +29,7 @@ class BeritaController extends Controller
                 'class' => VerbFilter::className(),
                 'actions' => [
                     'delete' => ['POST'],
+                    'toggle-news' => ['POST'],
                 ],
             ],
         ];
@@ -46,6 +48,30 @@ class BeritaController extends Controller
             'searchModel' => $searchModel,
             'dataProvider' => $dataProvider,
         ]);
+    }
+
+    public function actionToggleNews()
+    {
+        $model = \backend\models\FrontendConfig::findOne([
+            'nama_konfig' => FrontendFeature::NEWS,
+        ]);
+
+        if ($model === null) {
+            $model = new \backend\models\FrontendConfig();
+            $model->nama_konfig = FrontendFeature::NEWS;
+            $model->jenis = 'boolean';
+            $model->default = '0';
+        }
+
+        $model->isi_konfig = FrontendFeature::isEnabled(FrontendFeature::NEWS) ? '0' : '1';
+        $model->save(false);
+
+        Yii::$app->session->setFlash(
+            'success',
+            $model->isi_konfig === '1' ? 'Segmen berita diaktifkan.' : 'Segmen berita dinonaktifkan.'
+        );
+
+        return $this->redirect(['index']);
     }
 
     /**

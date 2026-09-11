@@ -14,6 +14,7 @@ use frontend\models\SurveyKepuasanForm;
 use common\models\VisitorStats;
 use frontend\models\ContactForm;
 use frontend\models\DokumenSearch;
+use common\components\FrontendFeature;
 
 
 class SiteController extends Controller
@@ -65,14 +66,16 @@ class SiteController extends Controller
 
     public function actionIndex()
     {
-        $berita = \frontend\models\Berita::find()
+        $newsEnabled = FrontendFeature::isEnabled(FrontendFeature::NEWS);
+        $berita = $newsEnabled ? \frontend\models\Berita::find()
             ->where(['status' => 1])
             ->orderBy(['created_at' => SORT_DESC])
             ->limit(3)
-            ->all();
+            ->all() : [];
 
         return $this->render('index', [
             'berita' => $berita,
+            'newsEnabled' => $newsEnabled,
             'popularDocuments' => DocumentPopularityService::getPopularDocuments(10),
         ]);
     }

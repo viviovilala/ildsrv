@@ -49,6 +49,7 @@ services:
       - ./backend/controllers:/var/www/backend/controllers:ro
       - ./backend/modules:/var/www/backend/modules:ro
       - ./backend/views:/var/www/backend/views:ro
+      - ./common/components:/var/www/common/components:ro
       - ./console/migrations:/var/www/console/migrations:ro
       - backend-assets:/var/www/backend/web/assets
       - frontend-assets:/var/www/frontend/web/assets
