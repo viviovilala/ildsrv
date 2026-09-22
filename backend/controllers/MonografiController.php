@@ -316,11 +316,11 @@ class MonografiController extends Controller
                 Yii::$app->session->setFlash('success', 'Data Monografi berhasil diubah');
                 return $this->redirect(['view', 'id' => $model->id]);
             }
-        } else {
-            return $this->render('update', [
-                'model' => $model,
-            ]);
         }
+
+        return $this->render('update', [
+            'model' => $model,
+        ]);
     }
 
     /**

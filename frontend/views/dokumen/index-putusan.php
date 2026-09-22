@@ -40,7 +40,7 @@ $quickCategories = [
     ],
 ];
 
-$this->registerCss('
+/*
 .peraturan-hero{background:#154212;border-radius:16px;padding:48px;color:#fff;max-width:1280px;margin:0 auto}
 .peraturan-hero .breadcrumb{font-size:13px;color:rgba(255,255,255,.75);margin-bottom:16px}
 .peraturan-hero .breadcrumb a{color:rgba(255,255,255,.75)}.peraturan-hero .breadcrumb .current{color:#d4a94a;font-weight:600}
@@ -84,7 +84,7 @@ $this->registerCss('
 .peraturan-pagination a.active{background:#1e4620;color:#fff}
 .peraturan-pagination a:hover:not(.active){background:#e3ded0}
 @media(max-width:900px){.peraturan-content{flex-direction:column}.peraturan-filter{width:100%}.peraturan-hero{padding:28px 24px 36px}.peraturan-hero h1{font-size:28px}.doc-card{flex-direction:column}}
-');
+*/
 ?>
 
 <section class="peraturan-hero">

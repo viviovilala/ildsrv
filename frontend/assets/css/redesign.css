@@ -363,14 +363,15 @@ body {
 
 .catalog-content,
 .document-detail-main {
-    padding: 40px 46px 92px;
+    padding: 28px 40px 56px;
 }
 
 .catalog-hero {
-    height: 270px;
+    min-height: 190px;
+    height: auto;
 
-    margin-bottom: 46px;
-    padding: 75px;
+    margin-bottom: 28px;
+    padding: 48px 56px;
 
     color: #fff;
 
@@ -385,7 +386,11 @@ body {
 }
 
 .catalog-hero h1 {
-    margin-top: 20px;
+    margin: 16px 0 0;
+    color: #fff;
+    font-family: var(--jdih-serif);
+    font-size: clamp(32px, 4vw, 48px);
+    line-height: 1.1;
 }
 
 .catalog-hero p {
@@ -395,11 +400,9 @@ body {
 .catalog-body {
     display: grid;
 
-    grid-template-columns: 245px minmax(0, 750px);
+    grid-template-columns: 245px minmax(0, 1fr);
 
-    gap: 38px;
-
-    max-width: 1040px;
+    gap: 28px;
 
     margin: 0 auto;
 }
@@ -491,9 +494,9 @@ body {
 
     gap: 20px;
 
-    padding: 24px;
+    padding: 20px 22px;
 
-    background: #fff;
+    background: #fff !important;
 
     border: 1px solid #e0e3dc;
     border-radius: 12px;
@@ -512,8 +515,42 @@ body {
 }
 
 .catalog-doc-card h3 a {
-    color: var(--jdih-ink);
+    color: var(--jdih-ink) !important;
     text-decoration: none;
+}
+
+.peraturan-hero h1 {
+    color: #fff !important;
+}
+
+.peraturan-search {
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+}
+
+.peraturan-search + .peraturan-tabs {
+    margin-top: 16px !important;
+}
+
+.peraturan-content {
+    margin-top: 12px !important;
+    padding-top: 0 !important;
+}
+
+.peraturan-results,
+.peraturan-toolbar {
+    min-height: 0 !important;
+    padding-top: 0 !important;
+}
+
+.peraturan-toolbar {
+    margin-top: 0 !important;
+    margin-bottom: 12px !important;
+}
+
+.doc-card {
+    background: #fff !important;
 }
 
 .catalog-doc-card p {
@@ -1333,7 +1370,7 @@ body {
 }
 
 .contact-banner .jdih-eyebrow {
-    color: var(--jdih-gold);
+    color: #000;
 }
 
 .contact-grid {
@@ -1582,9 +1619,10 @@ body {
     }
 
     .catalog-hero {
-        height: 210px;
+        min-height: 150px;
+        height: auto;
 
-        padding: 40px 30px;
+        padding: 32px 30px;
 
         border-radius: 16px;
     }

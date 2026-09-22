@@ -187,7 +187,7 @@ class PeraturanController extends Controller
             $log->save();
 
             Yii::$app->session->setFlash('success', 'Data Peraturan berhasil ditambahkan');
-            return $this->redirect(['view', 'id' => $model->id]);
+            return $this->redirect(['index']);
         } else {
             Yii::$app->session->setFlash('warning', 'Pastikan Data Tajuk Entry Utama Sudah diinput terlebih dahulu');
             return $this->render('create', [
@@ -262,7 +262,7 @@ class PeraturanController extends Controller
             $log->save();
 
             Yii::$app->session->setFlash('success', 'Data Peraturan berhasil ditambahkan');
-            return $this->redirect(['view', 'id' => $model->id]);
+            return $this->redirect(['index']);
         } else {
 
             return $this->render('create2', [
@@ -297,12 +297,6 @@ class PeraturanController extends Controller
                 $model->abstrak = $old_abstrak;
             }
 
-            $jenisperaturan = JenisPeraturan::findOne($model->jenis_peraturan);
-            if (!empty($jenisperaturan)) {
-                $model->jenis_peraturan = $jenisperaturan->name;
-                $model->bentuk_peraturan = $jenisperaturan->name;
-            }
-            
             $model->jenis_peraturan = htmlentities($model->jenis_peraturan);
             $model->bentuk_peraturan = htmlentities($model->bentuk_peraturan);
             $model->judul = htmlentities($model->judul);
@@ -321,7 +315,17 @@ class PeraturanController extends Controller
                 $lampiran->url_lampiran = 'uploads/dokumen/' . $lampiran->dokumen_lampiran;
             }
 
-            if ($model->save() && $lampiran->save()) {
+            if (!$model->save()) {
+                Yii::$app->session->setFlash('error', 'Peraturan gagal disimpan: ' . implode(' ', $model->getErrorSummary(true)));
+            } elseif ($lampiran->getIsNewRecord() && !$newPdf && !$lampiran->judul_lampiran) {
+                $modelSaved = true;
+            } elseif (!$lampiran->save()) {
+                Yii::$app->session->setFlash('error', 'Lampiran gagal disimpan: ' . implode(' ', $lampiran->getErrorSummary(true)));
+            } else {
+                $modelSaved = true;
+            }
+
+            if (!empty($modelSaved)) {
                 $log = new LogPustakawan();
                 $log->dokumen_id = $id;
                 $log->controller = 'Peraturan';
@@ -329,7 +333,7 @@ class PeraturanController extends Controller
                 $log->keterangan = 'User ' . \Yii::$app->user->identity->username . ' melakukan ubah data peraturan pada ' . DateHelper::formatIndonesian(date('Y-m-d H:i:s'));
                 $log->save();
                 Yii::$app->session->setFlash('success', 'Data Peraturan berhasil diubah');
-                return $this->redirect(['view', 'id' => $model->id]);
+                return $this->redirect(['index']);
             }
         }
 
@@ -363,7 +367,7 @@ class PeraturanController extends Controller
                 $log->keterangan = 'User ' . \Yii::$app->user->identity->username . ' melakukan ubah data peraturan pada ' . DateHelper::formatIndonesian(date('Y-m-d H:i:s'));
                 $log->save();
                 Yii::$app->session->setFlash('success', 'Data Peraturan berhasil diubah');
-                return $this->redirect(['view', 'id' => $model->id]);
+                return $this->redirect(['index']);
             }
         } else {
             return $this->render('update-abstrak', [

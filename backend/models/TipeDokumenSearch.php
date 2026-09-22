@@ -47,6 +47,7 @@ class TipeDokumenSearch extends TipeDokumen
 
         $dataProvider = new ActiveDataProvider([
             'query' => $query,
+            'key' => 'id',
             'sort' => ['defaultOrder' => ['id' => SORT_DESC]]
         ]);
 

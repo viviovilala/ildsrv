@@ -141,7 +141,13 @@ use yii\helpers\Url;
                 ]
             )->label('Tanggal Pengundangan');
             ?>
-            <?= $form->field($model, 'pemrakarsa')->textInput(['placeholder' => 'tulis pemrakarsa', 'maxlength' => true]) ?>
+            <?= $form->field($model, 'pemrakarsa')->dropDownList(
+                [
+                    'UPN Jatim' => 'UPN Jatim',
+                    'Luar UPN Jatim' => 'Luar UPN Jatim',
+                ],
+                ['prompt' => 'Pilih kategori pemrakarsa']
+            )->label('Pemrakarsa (Opsional)') ?>
 
             <?= $form->field($model, 'sumber')->textarea(['placeholder' => 'contoh LN Nomor 21 Tahun 2017 ', 'rows' => 6]) ?>
 

@@ -95,7 +95,7 @@ class Peraturan extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['jenis_peraturan', 'bentuk_peraturan', 'nomor_peraturan', 'tahun_terbit', 'tanggal_penetapan', 'judul'], 'required'],
+            [['jenis_peraturan', 'nomor_peraturan', 'tahun_terbit', 'tanggal_penetapan', 'judul'], 'required'],
             [['tipe_dokumen', 'daerah', 'hit_see', 'hit_download', 'integrasi'], 'integer'],
             [['tahun_terbit'], 'match', 'pattern' => '/^\d{4}$/', 'message' => 'Tahun harus berupa 4 digit angka'],
             [['judul', 'teu', 'bentuk_peraturan', 'singkatan_jenis', 'tempat_terbit', 'penerbit', 'sumber', 'bahasa', 'bidang_hukum', 'pernyataan_tanggung_jawab'], 'string'],

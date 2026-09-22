@@ -13,7 +13,12 @@ use backend\models\Circulation;
     <!-- mini logo for sidebar mini 50x50 pixels -->
     <span class="logo-mini"><b><?= $title ?></b></span>
     <!-- logo for regular state and mobile devices -->
-    <span class="logo-lg"><i class="fa fa-th-large"></i> JDIH UPNVJT</span>
+    <span class="logo-lg">
+      <?= Html::img('/images/upnvjt-logo-yellow.png?v=20260922-2', [
+          'class' => 'admin-header-logo',
+          'alt' => 'Logo UPN Veteran Jawa Timur',
+      ]) ?>
+    </span>
   </a>
   <!-- Header Navbar: style can be found in header.less -->
   <nav class="navbar navbar-static-top" role="navigation">

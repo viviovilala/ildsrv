@@ -32,6 +32,14 @@ body,
     color: var(--primary-green) !important;
 }
 
+.admin-header-logo {
+    display: block;
+    width: min(223px, 100%);
+    height: auto;
+    max-height: 46px;
+    margin: 2px auto;
+}
+
 .admin-brand {
     display: flex;
     align-items: center;
@@ -130,6 +138,50 @@ body,
     color: var(--dark-green) !important;
 }
 
+.panel-primary,
+.panel-primary > .panel-heading,
+.table-bordered,
+.table-bordered > thead > tr > th,
+.table-bordered > tbody > tr > td,
+.table-bordered > tfoot > tr > td {
+    border-color: var(--primary-green) !important;
+}
+
+.grid-view .table > thead > tr > th,
+.grid-view .table > tbody > tr > td,
+.grid-view .table > tfoot > tr > td,
+.grid-view .table > tbody + tbody,
+.grid-view .table > tbody + tbody > tr:first-child > td {
+    border-color: var(--primary-green) !important;
+}
+
+.grid-view .table > thead > tr > th,
+.grid-view .table a {
+    color: var(--primary-green) !important;
+}
+
+.grid-view .table > thead > tr:not(.filters) > th {
+    background: var(--soft-green) !important;
+    color: var(--primary-green) !important;
+    vertical-align: middle;
+}
+
+.grid-view .table > thead > tr.filters > td {
+    background: #f8f6ef !important;
+    vertical-align: middle;
+}
+
+.panel-primary > .panel-heading {
+    background: var(--primary-green) !important;
+    background-color: var(--primary-green) !important;
+}
+
+.box.box-solid.box-primary > .box-header {
+    color: #fff !important;
+    background: var(--primary-green) !important;
+    background-color: var(--primary-green) !important;
+}
+
 .main-footer {
     background: var(--dark-green) !important;
     color: rgba(255, 255, 255, 0.82) !important;
@@ -160,9 +212,20 @@ body,
     justify-content: center;
     gap: 16px;
     margin-bottom: 24px;
+    background: transparent;
 }
 
-.jdih-login__logo,
+.jdih-login__logo {
+    display: block;
+    width: 96px;
+    height: 96px;
+    object-fit: contain;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
 .admin-splash__logo {
     width: 72px;
     height: 72px;
@@ -190,7 +253,7 @@ body,
 .jdih-login__card {
     overflow: hidden;
     border: 1px solid var(--border-color);
-    border-top: 7px solid var(--gold);
+    border-top: 1px solid var(--border-color);
     border-radius: 8px;
     background: #fff;
     box-shadow: 0 24px 60px rgba(6, 78, 11, 0.18);
@@ -305,7 +368,7 @@ body,
     }
 
     .jdih-login__logo {
-        width: 60px;
-        height: 60px;
+        width: 84px;
+        height: 84px;
     }
 }

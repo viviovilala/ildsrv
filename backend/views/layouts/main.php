@@ -12,6 +12,47 @@ use backend\assets_b\AppAsset as BackendAppAsset;
 $asset      = AdminLteAsset::register($this);
 BackendAppAsset::register($this);
 $baseUrl    = $asset->baseUrl;
+$this->registerCss(<<<'CSS'
+.panel-primary,
+.panel-primary > .panel-heading,
+.table-bordered,
+.table-bordered > thead > tr > th,
+.table-bordered > tbody > tr > td,
+.table-bordered > tfoot > tr > td {
+  border-color: var(--primary-green) !important;
+}
+.panel-primary > .panel-heading {
+  color: #fff !important;
+  background: var(--primary-green) !important;
+  background-color: var(--primary-green) !important;
+}
+.box.box-solid.box-primary > .box-header {
+  color: #fff !important;
+  background: var(--primary-green) !important;
+  background-color: var(--primary-green) !important;
+}
+.grid-view .table > thead > tr > th,
+.grid-view .table > tbody > tr > td,
+.grid-view .table > tfoot > tr > td,
+.grid-view .table > tbody + tbody,
+.grid-view .table > tbody + tbody > tr:first-child > td {
+  border-color: var(--primary-green) !important;
+}
+.grid-view .table > thead > tr > th,
+.grid-view .table a {
+  color: var(--primary-green) !important;
+}
+.grid-view .table > thead > tr:not(.filters) > th {
+  background: var(--soft-green) !important;
+  color: var(--primary-green) !important;
+  vertical-align: middle;
+}
+.grid-view .table > thead > tr.filters > td {
+  background: #f8f6ef !important;
+  vertical-align: middle;
+}
+CSS
+);
 
 ?>
 <?php $this->beginPage() ?>
@@ -37,7 +78,7 @@ $baseUrl    = $asset->baseUrl;
 
 <div id="admin-splash" class="admin-splash" role="status" aria-live="polite">
     <div class="admin-splash__panel">
-        <?= Html::img(Url::to('@web/assets_b/img/upnvjt-logo-yellow.png'), ['class' => 'admin-splash__logo', 'alt' => 'Logo UPN Veteran Jawa Timur']) ?>
+        <?= Html::img(Url::to('@web/assets_b/img/logo_transition.png'), ['class' => 'admin-splash__logo', 'alt' => 'Logo UPN Veteran Jawa Timur']) ?>
         <h2 class="admin-splash__title">JDIH UPNVJT</h2>
         <p class="admin-splash__subtitle">ADMIN PORTAL</p>
     </div>

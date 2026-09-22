@@ -35,6 +35,11 @@ class TipeDokumen extends \yii\db\ActiveRecord
         return 'document_type';
     }
 
+    public static function primaryKey()
+    {
+        return ['id'];
+    }
+
     /**
      * {@inheritdoc}
      */

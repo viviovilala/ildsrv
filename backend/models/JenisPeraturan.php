@@ -33,6 +33,11 @@ class JenisPeraturan extends \yii\db\ActiveRecord
         return 'document_type';
     }
 
+    public static function primaryKey()
+    {
+        return ['id'];
+    }
+
     /**
      * {@inheritdoc}
      */
@@ -43,6 +48,10 @@ class JenisPeraturan extends \yii\db\ActiveRecord
             [['parent_id', 'integrasi', 'created_by', 'updated_by'], 'integer'],
             [['created_at', 'updated_at'], 'safe'],
             [['second_id', 'name', 'singkatan', 'status'], 'string', 'max' => 255],
+            [['document_group_label'], 'string', 'max' => 64],
+            [['slug'], 'string', 'max' => 128],
+            [['slug'], 'match', 'pattern' => '/^[\w-]+$/'],
+            [['slug'], 'unique'],
         ];
     }
 
@@ -63,6 +72,8 @@ class JenisPeraturan extends \yii\db\ActiveRecord
             'updated_by' => 'Updated By',
             'created_at' => 'Created At',
             'updated_at' => 'Updated At',
+            'document_group_label' => 'Document Group',
+            'slug' => 'Slug',
         ];
     }
 

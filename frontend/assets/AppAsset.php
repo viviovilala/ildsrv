@@ -26,6 +26,7 @@ class AppAsset extends AssetBundle
         ['css/mobile-menu.css', 'appendTimestamp' => true],
         ['css/jdih-theme.css', 'appendTimestamp' => true],
         ['css/a11y.css', 'appendTimestamp' => true],
+        ['css/catalog-legacy.css', 'appendTimestamp' => true],
         ['css/redesign.css', 'appendTimestamp' => true],
         ['css/document-detail.css', 'appendTimestamp' => true],
     ];

@@ -254,22 +254,6 @@ if (empty($this->params['description'])) {
 
 
             <?= Html::a(
-                'Informasi',
-                ['/site/kontak'],
-                [
-                    'class' =>
-                        (
-                            Yii::$app->controller->id === 'site'
-                            &&
-                            Yii::$app->controller->action->id === 'kontak'
-                        )
-                            ? 'active'
-                            : ''
-                ]
-            ) ?>
-
-
-            <?= Html::a(
                 'Tentang',
                 ['/site/about'],
                 [

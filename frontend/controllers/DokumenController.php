@@ -351,4 +351,18 @@ class DokumenController extends Controller
 
         return \common\components\SafeDownload::sendFile($baseAlias, $id);
     }
+
+    public function actionPreview($id, $docId = null)
+    {
+        if ($docId !== null) {
+            DocumentCounter::assertFileBelongsToDocument((int) $docId, $id);
+        }
+
+        $publicPath = Yii::getAlias('@frontend/web/uploads/dokumen');
+        $baseAlias = is_file($publicPath . DIRECTORY_SEPARATOR . basename($id))
+            ? '@frontend/web/uploads/dokumen'
+            : '@common/dokumen';
+
+        return \common\components\SafeDownload::sendFile($baseAlias, $id, true);
+    }
 }

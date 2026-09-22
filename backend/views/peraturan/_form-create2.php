@@ -50,7 +50,7 @@ use yii\jui\DatePicker;
                                             }
                                         );'
                 ]
-            )->label('Jenis Peraturan');
+            )->label('Jenis Peraturan *');
             ?>
 
             <?= $form->field($model, 'bentuk_peraturan')->dropDownList(
@@ -58,13 +58,13 @@ use yii\jui\DatePicker;
                 [
                     'prompt' => 'Pilih Bentuk Peraturan',
                 ]
-            )->label('Bentuk Peraturan')
+            )->label('Sub Kategori *')
             ?>
-            <?= $form->field($model, 'judul')->textarea(['placeholder' => 'tulis lengkap judul peraturan', 'rows' => 6]) ?>
+            <?= $form->field($model, 'judul')->textarea(['placeholder' => 'tulis lengkap judul peraturan', 'rows' => 6])->label('Judul Peraturan *') ?>
 
-            <?= $form->field($model, 'nomor_peraturan')->textInput(['placeholder' => 'tulis nomor peraturan', 'maxlength' => true]) ?>
+            <?= $form->field($model, 'nomor_peraturan')->textInput(['placeholder' => 'tulis nomor peraturan', 'maxlength' => true])->label('Nomor Peraturan *') ?>
 
-            <?= $form->field($model, 'tahun_terbit')->dropDownList(\backend\models\Peraturan::tahunList(), ['prompt' => 'Pilih Tahun'])->label('Tahun') ?>
+            <?= $form->field($model, 'tahun_terbit')->dropDownList(\backend\models\Peraturan::tahunList(), ['prompt' => 'Pilih Tahun'])->label('Tahun Terbit *') ?>
 
             <?=
             $form->field($model, 'tempat_terbit')->widget(\kartik\widgets\Select2::classname(), [
@@ -73,7 +73,7 @@ use yii\jui\DatePicker;
                 'pluginOptions' => [
                     'allowClear' => true
                 ]
-            ])->label('Tempat Penetapan');;
+            ])->label('Tempat Penetapan (Opsional)');;
             ?>
 
             <?php
@@ -113,8 +113,9 @@ use yii\jui\DatePicker;
                 ],
                 ['placeholder' => 'mm/dd/yyyy']
             )
-                ->textInput(['placeholder' => \Yii::t('app', 'mm/dd/yyyy')]); ?>
-            <?= $form->field($model, 'penandatanganan')->textInput(['placeholder' => 'tulis penandatangan peraturan', 'maxlength' => true]) ?>
+                ->textInput(['placeholder' => \Yii::t('app', 'mm/dd/yyyy')])
+                ->label('Tanggal Penetapan *'); ?>
+            <?= $form->field($model, 'penandatanganan')->textInput(['placeholder' => 'tulis penandatangan peraturan', 'maxlength' => true])->label('Penandatangan (Opsional; wajib untuk dokumen eksternal)') ?>
 
             <?= $form->field($model, 'tanggal_pengundangan')->widget(
                 DateControl::classname(),
@@ -133,18 +134,24 @@ use yii\jui\DatePicker;
                         ]
                     ]
                 ]
-            )->label('Tanggal Pengundangan');
+            )->label('Tanggal Pengundangan (Opsional)');
             ?>
-            <?= $form->field($model, 'pemrakarsa')->textInput(['placeholder' => 'tulis pemrakarsa', 'maxlength' => true]) ?>
+            <?= $form->field($model, 'pemrakarsa')->dropDownList(
+                [
+                    'UPN Jatim' => 'UPN Jatim',
+                    'Luar UPN Jatim' => 'Luar UPN Jatim',
+                ],
+                ['prompt' => 'Pilih kategori pemrakarsa']
+            )->label('Pemrakarsa (Opsional)') ?>
 
-            <?= $form->field($model, 'sumber')->textarea(['placeholder' => 'contoh LN Nomor 21 Tahun 2017 ', 'rows' => 6]) ?>
+            <?= $form->field($model, 'sumber')->textarea(['placeholder' => 'contoh LN Nomor 21 Tahun 2017 ', 'rows' => 6])->label('Sumber (Opsional)') ?>
 
             <?= $form->field($model, 'bahasa')->dropDownList(
                 \yii\helpers\ArrayHelper::map(\backend\models\Bahasa::find()->asArray()->all(), 'name', 'name'),
                 [
                     'prompt' => '--Silahkan Pilih--',
                 ]
-            )->label('Bahasa');
+            )->label('Bahasa (Opsional)');
             ?>
 
             <?= $form->field($model, 'urusan_pemerintahan')->dropDownList(
@@ -152,14 +159,14 @@ use yii\jui\DatePicker;
                 [
                     'prompt' => '---Silahkan Pilih--',
                 ]
-            )->label('Urusan Pemerintahan');
+            )->label('Urusan Pemerintahan (Opsional)');
             ?>
             <?= $form->field($model, 'bidang_hukum')->dropDownList(
                 \yii\helpers\ArrayHelper::map(\backend\models\BidangHukum::find()->asArray()->all(), 'name', 'name'),
                 [
                     'prompt' => '--Silahkan Pilih--',
                 ]
-            )->label('Bidang Hukum');
+            )->label('Bidang Hukum (Opsional)');
             ?>
 
         </div>
@@ -171,13 +178,13 @@ use yii\jui\DatePicker;
         </div>
  
         <div class="box-body">
-            <?= $form->field($lampiran, 'judul_lampiran')->textInput(['placeholder' => 'tulis judul lampiran', 'maxlength' => true]) ?>
+            <?= $form->field($lampiran, 'judul_lampiran')->textInput(['placeholder' => 'tulis judul lampiran', 'maxlength' => true])->label('Judul Lampiran (Opsional)') ?>
             <?= $form->field($lampiran, 'dokumen_lampiran')->widget(FileInput::classname(), [
                 'pluginOptions' => ['allowedFileExtensions' => ['pdf'], 'showUpload' => false, 'showPreview' => false,],
-            ]); ?>          
+            ])->label('Dokumen Lampiran (Opsional)'); ?>
             <?= $form->field($model, 'abstrak')->widget(FileInput::classname(), [
                 'pluginOptions' => ['allowedFileExtensions' => ['pdf'], 'showUpload' => false, 'showPreview' => false,],
-            ]); ?>
+            ])->label('Abstrak (Opsional)'); ?>
         </div>
     </div>
     

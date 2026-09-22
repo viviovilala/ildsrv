@@ -53,10 +53,11 @@ if ($lampiran && $lampiran->dokumen_lampiran) {
         'docId' => $model->id,
     ]);
 
-    $documentFileUrl = Url::to(
-        '@web/uploads/dokumen/' .
-        rawurlencode($lampiran->dokumen_lampiran)
-    );
+    $documentFileUrl = Url::to([
+        '/dokumen/preview',
+        'id' => $lampiran->dokumen_lampiran,
+        'docId' => $model->id,
+    ]);
 }
 
 
@@ -359,7 +360,7 @@ $this->registerCss(<<<'CSS'
 
 .document-page-preview {
     width: 100%;
-    min-height: 760px;
+    min-height: 620px;
 
     display: flex;
     align-items: stretch;
@@ -373,7 +374,7 @@ $this->registerCss(<<<'CSS'
     display: block;
 
     width: 100%;
-    height: 820px;
+    height: 680px;
 
     border: 0;
     background: #ffffff;

@@ -52,10 +52,6 @@ class PutusanController extends Controller
     public function actionIndex()
     {
         $searchModel = new PutusanSearch();
-        /*
-        $searchModel = new PeraturanSearch(['id'=>\Yii::$app->user->identity->direktorat_id]);
-        $dataProvider->query->andWhere(['id'=>[2,3,4]]);
-        */
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
         return $this->render('index', [
@@ -126,25 +122,6 @@ class PutusanController extends Controller
         ]);
     }
 
-    /**
-     * Creates a new Peraturan model.
-     * If creation is successful, the browser will be redirected to the 'view' page.
-     * @return mixed
-    
-    public function actionCreate()
-    {
-        $model = new Peraturan();
-
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
-            return $this->redirect(['view', 'id' => $model->id]);
-        } else {
-            return $this->render('create', [
-                'model' => $model,
-            ]);
-        }
-    }
-     */
-
     public function actionCreate()
     {
         $model = new Putusan();
@@ -152,7 +129,6 @@ class PutusanController extends Controller
         $teu = new DataPengarang();
         $log = new LogPustakawan();
 
-        //if ($model->load(Yii::$app->request->post()))
         if ($model->load(Yii::$app->request->post()) && $lampiran->load(Yii::$app->request->post())) {
             $abstrak = UploadedFile::getInstance($model, 'abstrak');
             if (!empty($abstrak)) {
@@ -186,21 +162,6 @@ class PutusanController extends Controller
 
             Yii::$app->session->setFlash('success', 'Data Putusan berhasil ditambahkan');
             return $this->redirect(['view', 'id' => $model->id]);
-
-            // $jenisperaturan = JenisPeraturan::findOne($model->jenis_peraturan);
-            // if(!empty($jenisperaturan))
-            // {
-            //     $model->jenis_peraturan = $jenisperaturan->name;
-            //    // $model->singkatan_jenis = 'UU';
-            //     $model->bentuk_peraturan = $jenisperaturan->name;
-            // }
-            /*
-            isi parameter tambahan
-            
-            $model->id = md5(uniqid(mt_rand(), true));
-            $jenis = $_POST['Peraturan']['field']);    
-            $model->tahun_ln =  date('Y', strtotime($_POST['Peraturan']['tgl_diundangkan']));
-            */
         } else {
             return $this->render('create', [
                 'model' => $model,
@@ -210,26 +171,6 @@ class PutusanController extends Controller
         }
     }
 
-
-    /**
-     * Updates an existing Peraturan model.
-     * If update is successful, the browser will be redirected to the 'view' page.
-     * @param integer $id
-     * @return mixed
-     */
-    // public function actionUpdate($id)
-    // {
-    //     $model = $this->findModel($id);
-
-    //     if ($model->load(Yii::$app->request->post()) && $model->save()) {
-    //         Yii::$app->session->setFlash('success', 'Data Putusan berhasil diubah');
-    //         return $this->redirect(['view', 'id' => $model->id]);
-    //     } else {
-    //         return $this->render('update', [
-    //             'model' => $model,
-    //         ]);
-    //     }
-    // }
 
     public function actionUpdate($id)
     {
@@ -266,11 +207,11 @@ class PutusanController extends Controller
                 Yii::$app->session->setFlash('success', 'Data Putusan berhasil diubah');
                 return $this->redirect(['view', 'id' => $model->id]);
             }
-        } else {
-            return $this->render('update', [
-                'model' => $model,
-            ]);
         }
+
+        return $this->render('update', [
+            'model' => $model,
+        ]);
     }
     /**
      * Deletes an existing Peraturan model.

@@ -18,7 +18,7 @@ class SafeDownload
         'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'rtf', 'odt', 'zip',
     ];
 
-    public static function sendFile($baseAlias, $filename)
+    public static function sendFile($baseAlias, $filename, $inline = false)
     {
         $basePath = Yii::getAlias($baseAlias);
         $realBasePath = realpath($basePath);
@@ -49,6 +49,6 @@ class SafeDownload
             throw new NotFoundHttpException('Tipe file tidak diizinkan.');
         }
 
-        return Yii::$app->response->sendFile($realFilePath);
+        return Yii::$app->response->sendFile($realFilePath, $filename, ['inline' => $inline]);
     }
 }

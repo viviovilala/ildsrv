@@ -242,11 +242,11 @@ return $this->render('create',['model'=>$model]);
                 Yii::$app->session->setFlash('success', 'data artikel berhasil diubah');
                 return $this->redirect(['view', 'id' => $model->id]);
             }
-        } else {
-            return $this->render('update', [
-                'model' => $model,
-            ]);
         }
+
+        return $this->render('update', [
+            'model' => $model,
+        ]);
     }
 
     /**

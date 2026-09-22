@@ -502,7 +502,8 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
             <?php endif; ?>
         </h1>
 
-        <form action="<?= Url::to(['dokumen/index']) ?>" method="GET"
+                <form action="<?= Url::to(['dokumen/peraturan']) ?>" method="GET"
+              id="hero-search-form"
               class="hero-search-form" data-aos="fade-up"
               data-aos-delay="100" role="search">
             <div class="search-input-wrapper">
@@ -518,6 +519,14 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
                 <button type="submit" class="btn search-btn">Cari</button>
             </div>
         </form>
+        <script>
+            document.getElementById('hero-search-form').addEventListener('submit', function () {
+                const input = this.querySelector('input[name="DokumenSearch[judul]"]');
+                if (input && input.value.trim() === '') {
+                    input.removeAttribute('name');
+                }
+            });
+        </script>
     </section>
 
 

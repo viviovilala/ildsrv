@@ -3,6 +3,7 @@
 use mdm\admin\components\Helper;
 use yii\helpers\ArrayHelper;
 use yii\helpers\Html;
+use yii\helpers\Url;
 use kartik\grid\GridView;
 use yii\widgets\Pjax;
 /* @var $this yii\web\View */
@@ -43,13 +44,15 @@ $this->params['breadcrumbs'][] = $this->title;
                 'headerOptions' => ['class' => 'text-center'],
             ],
 
-            //'id',
+            'id',
             'second_id',
             'parent_id',
             'name',
             'singkatan',
-            // 'status',
-            // 'integrasi',
+            'document_group_label',
+            'slug',
+            'status',
+            'integrasi',
             // 'created_by',
             // 'updated_by',
             // 'created_at',
@@ -62,17 +65,20 @@ $this->params['breadcrumbs'][] = $this->title;
                 'contentOptions' => ['style' => 'width: 150px;', 'class' => 'text-center'],
                 'header' => 'Aksi',
                 'template' => Helper::filterActionColumn('{view}&nbsp;&nbsp;{update}&nbsp;&nbsp;{delete}'),
+                'urlCreator' => function ($action, $model, $key, $index) {
+                    $identifier = $model->slug ?: ($key ?: $model->second_id);
+                    return Url::to([$action, 'id' => $identifier]);
+                },
 
                 'buttons' => [
                     'view' => function ($url, $model) {
-                        return
-                            Html::a('<span class="btn btn-sm btn-success"><b class="fa fa-search-plus"></b></span>', ['view', 'id' => $model->id], ['title' => 'Lihat']);
+                        return Html::a('<span class="btn btn-sm btn-success"><b class="fa fa-search-plus"></b></span>', $url, ['title' => 'Lihat']);
                     },
-                    'update' => function ($id, $model) {
-                        return Html::a('<span class="btn btn-sm btn-warning"><b class="fa fa-pencil"></b></span>', ['update', 'id' => $model->id], ['title' => 'Ubah']);
+                    'update' => function ($url) {
+                        return Html::a('<span class="btn btn-sm btn-warning"><b class="fa fa-pencil"></b></span>', $url, ['title' => 'Ubah']);
                     },
                     'delete' => function ($url, $model) {
-                        return Html::a('<span class="btn btn-sm btn-danger"><b class="fa fa-trash"></b></span>', ['delete', 'id' => $model->id], ['title' => 'Hapus', 'class' => '', 'data' => ['confirm' => 'Yakin akan menghapus data ini.', 'method' => 'post', 'data-pjax' => false],]);
+                        return Html::a('<span class="btn btn-sm btn-danger"><b class="fa fa-trash"></b></span>', $url, ['title' => 'Hapus', 'class' => '', 'data' => ['confirm' => 'Yakin akan menghapus data ini.', 'method' => 'post', 'data-pjax' => false],]);
                     },
                 ],
             ],

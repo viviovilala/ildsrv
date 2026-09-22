@@ -38,10 +38,6 @@ class TipeDokumenController extends Controller
     public function actionIndex()
     {
         $searchModel = new TipeDokumenSearch();
-        /*
-        $searchModel = new TipeDokumenSearch(['id'=>\Yii::$app->user->identity->direktorat_id]);
-        $dataProvider->query->andWhere(['id'=>[2,3,4]]);
-        */
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
 
         return $this->render('index', [
@@ -55,31 +51,17 @@ class TipeDokumenController extends Controller
      * @param integer $id
      * @return mixed
      */
-    public function actionView($id)
+    public function actionView($id = null)
     {
+        if ($id === null) {
+            Yii::$app->session->setFlash('warning', 'Pilih data tipe dokumen terlebih dahulu.');
+            return $this->redirect(['index']);
+        }
+
         return $this->render('view', [
             'model' => $this->findModel($id),
         ]);
     }
-
-    /**
-     * Creates a new TipeDokumen model.
-     * If creation is successful, the browser will be redirected to the 'view' page.
-     * @return mixed
-    
-    public function actionCreate()
-    {
-        $model = new TipeDokumen();
-
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
-            return $this->redirect(['view', 'id' => $model->id]);
-        } else {
-            return $this->render('create', [
-                'model' => $model,
-            ]);
-        }
-    }
-     */
 
     public function actionCreate()
     {
@@ -87,13 +69,6 @@ class TipeDokumenController extends Controller
 
         if ($model->load(Yii::$app->request->post()))
         {
-            /*
-            isi parameter tambahan
-            
-            $model->id = md5(uniqid(mt_rand(), true));
-            $jenis = $_POST['TipeDokumen']['field']);    
-            $model->tahun_ln =  date('Y', strtotime($_POST['Peraturan']['tgl_diundangkan']));
-            */
             $model->second_id = htmlentities($model->second_id);
             $model->parent_id = htmlentities($model->parent_id);
             $model->name = htmlentities($model->name);
@@ -123,8 +98,13 @@ class TipeDokumenController extends Controller
      * @param integer $id
      * @return mixed
      */
-    public function actionUpdate($id)
+    public function actionUpdate($id = null)
     {
+        if ($id === null) {
+            Yii::$app->session->setFlash('warning', 'Pilih data tipe dokumen yang ingin diubah terlebih dahulu.');
+            return $this->redirect(['index']);
+        }
+
         $model = $this->findModel($id);
 
         if ($model->load(Yii::$app->request->post())) {
@@ -142,7 +122,7 @@ class TipeDokumenController extends Controller
             else 
             {
                 Yii::$app->session->setFlash('error', 'Data TipeDokumen Gagal ditambahkan, periksa kembali ');
-                return $this->render('create', ['model' => $model]);
+                return $this->render('update', ['model' => $model]);
             }
         } else {
             return $this->render('update', [
@@ -157,8 +137,13 @@ class TipeDokumenController extends Controller
      * @param integer $id
      * @return mixed
      */
-    public function actionDelete($id)
+    public function actionDelete($id = null)
     {
+        if ($id === null) {
+            Yii::$app->session->setFlash('warning', 'Pilih data tipe dokumen yang ingin dihapus terlebih dahulu.');
+            return $this->redirect(['index']);
+        }
+
         try
         {
             $this->findModel($id)->delete();
@@ -185,7 +170,15 @@ class TipeDokumenController extends Controller
      */
     protected function findModel($id)
     {
-        if (($model = TipeDokumen::findOne($id)) !== null) {
+        $query = TipeDokumen::find()->where(['second_id' => (string) $id]);
+
+        if (is_numeric($id)) {
+            $query->orWhere(['id' => (int) $id]);
+        }
+
+        $model = $query->orWhere(['slug' => (string) $id])->one();
+
+        if ($model !== null) {
             return $model;
         } else {
             throw new NotFoundHttpException('The requested page does not exist.');

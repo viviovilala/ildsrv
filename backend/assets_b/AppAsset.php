@@ -7,6 +7,7 @@ use yii\web\AssetBundle;
 class AppAsset extends AssetBundle
 {
     public $sourcePath = '@backend/assets_b';
+    public $version = '20260922-2';
     public $css = [
         'css/site.css',
         'css/admin-theme.css',

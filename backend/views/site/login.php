@@ -9,8 +9,6 @@ use yii\helpers\Url;
 use yii\bootstrap\ActiveForm;
 
 $this->title = 'Login Admin JDIH UPNVJT';
-$brandLogo = Yii::getAlias('@web') . '/assets_b/img/logo-upn.png';
-
 $fieldOptions1 = [
     'options' => ['class' => 'form-group has-feedback'],
     'inputTemplate' =>
@@ -27,14 +25,10 @@ $fieldOptions2 = [
 <div class="jdih-login-shell">
     <div class="jdih-login">
         <div class="jdih-login__brand">
-            <?= Html::img(Url::to('@web/assets_b/img/upnvjt-logo-yellow.png'), [
+            <?= Html::img(Url::to('@web/assets_b/img/logo_transition.png'), [
                 'class' => 'jdih-login__logo',
                 'alt' => 'Logo UPN Veteran Jawa Timur',
             ]) ?>
-            <div>
-                <h1 class="jdih-login__title">JDIH</h1>
-                <p class="jdih-login__subtitle">UPNVJT</p>
-            </div>
         </div>
 
         <div class="jdih-login__card">
