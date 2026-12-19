@@ -27,42 +27,42 @@ $desc = mb_strimwidth($desc, 0, 160, '...');
 $this->registerMetaTag([
     'name' => 'description',
     'content' => $desc,
-]);
+], 'description');
 
 $this->registerMetaTag([
     'property' => 'og:title',
     'content' => $this->title,
-]);
+], 'og:title');
 
 $this->registerMetaTag([
     'property' => 'og:description',
     'content' => $desc,
-]);
+], 'og:description');
 
 $this->registerMetaTag([
     'property' => 'og:type',
     'content' => 'article',
-]);
+], 'og:type');
 
 $this->registerMetaTag([
     'property' => 'og:url',
     'content' => $currentUrl,
-]);
+], 'og:url');
 
 $this->registerMetaTag([
     'name' => 'twitter:card',
     'content' => 'summary_large_image',
-]);
+], 'twitter:card');
 
 $this->registerMetaTag([
     'name' => 'twitter:title',
     'content' => $this->title,
-]);
+], 'twitter:title');
 
 $this->registerMetaTag([
     'name' => 'twitter:description',
     'content' => $desc,
-]);
+], 'twitter:description');
 
 
 /*

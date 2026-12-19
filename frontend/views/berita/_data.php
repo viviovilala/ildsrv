@@ -139,11 +139,13 @@ if (isset($newsImagesByIndex[$cardIndex])) {
 
 
     /*
-     * Path fisik di dalam container.
+     * Physical path inside the container. nginx document root is /var/www,
+     * so the news image directory is bind-mounted at /var/www/uploads/berita
+     * to be both statically servable and visible to is_file().
      */
 
     $imagePath = Yii::getAlias(
-        '@webroot/uploads/berita/' .
+        '@app/../uploads/berita/' .
         $imageFilename
     );
 

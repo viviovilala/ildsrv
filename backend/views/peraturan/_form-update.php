@@ -32,7 +32,7 @@ $jenis = \backend\models\JenisPeraturan::find()->where(['name' => $model->jenis_
 ]);
 ?>
 
-<?= $form->errorSummary([$model]) ?>
+<?= $form->errorSummary([$model, $lampiran]) ?>
 
 <!-- Custom Tabs -->
 

@@ -4,6 +4,7 @@ use frontend\models\DataLampiran;
 use frontend\models\DataStatus;
 use frontend\models\DokumenTerkait;
 use frontend\models\PeraturanTerkait;
+use common\components\DocumentStorage;
 use yii\helpers\Html;
 use yii\helpers\Url;
 
@@ -16,9 +17,19 @@ use yii\helpers\Url;
 
 $this->title = $model->judul ?: 'Detail Produk Hukum';
 
-$lampiran = DataLampiran::find()
+$attachments = DataLampiran::find()
     ->where(['id_dokumen' => $model->id])
-    ->one();
+    ->andWhere(['not', ['dokumen_lampiran' => null]])
+    ->andWhere(['<>', 'dokumen_lampiran', ''])
+    ->orderBy(['urutan' => SORT_ASC, 'id' => SORT_ASC])
+    ->all();
+$lampiran = null;
+foreach ($attachments as $attachment) {
+    if ($attachment->isPubliclyAccessible() && DocumentStorage::exists($attachment->dokumen_lampiran)) {
+        $lampiran = $attachment;
+        break;
+    }
+}
 
 $relatedRules = PeraturanTerkait::find()
     ->where(['id_dokumen' => $model->id])
@@ -45,20 +56,19 @@ $statusHistory = DataStatus::find()
 $documentUrl = null;
 $documentFileUrl = null;
 
-if ($lampiran && $lampiran->dokumen_lampiran) {
-
+if ($lampiran && !empty($lampiran->dokumen_lampiran)) {
     $documentUrl = Url::to([
         '/dokumen/download',
-        'id' => $lampiran->dokumen_lampiran,
-        'docId' => $model->id,
+        'id' => $model->id,
+        'attachmentId' => $lampiran->id,
     ]);
 
-    $documentFileUrl = Url::to(
-        '@web/uploads/dokumen/' .
-        rawurlencode($lampiran->dokumen_lampiran)
-    );
+    $documentFileUrl = Url::to([
+        '/dokumen/preview',
+        'id' => $model->id,
+        'attachmentId' => $lampiran->id,
+    ]);
 }
-
 
 /*
 |--------------------------------------------------------------------------
@@ -87,9 +97,30 @@ $this->registerCss(<<<'CSS'
 
 .document-detail-page {
     width: 100%;
-    padding: 34px 24px 72px;
+    /* Extra bottom padding so the fixed Tanya-AI FAB never covers the last
+       metadata row / related-document block (req P1). */
+    padding: 34px 24px 110px;
     background: #f7f7f3;
     color: #1f2a1f;
+}
+
+/* Proportionate headline — overrides the oversized serif rule from redesign.css
+   and jdih-upnvjt.css so long institutional titles don't dominate the page. */
+.document-detail-page .document-detail-hero h1 {
+    margin: 16px 0 10px;
+    color: #1f2a1f;
+    font-family: var(--jdih-sans, Inter, -apple-system, "Segoe UI", Roboto, sans-serif);
+    font-size: clamp(22px, 2vw, 30px);
+    font-weight: 700;
+    line-height: 1.32;
+    letter-spacing: -0.018em;
+    overflow-wrap: anywhere;
+}
+
+.document-detail-hero p {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--jdih-muted, #687067);
 }
 
 .document-detail-page *,
@@ -774,6 +805,22 @@ CSS
 
                 <div>
 
+                    <?php
+                    /*
+                     * Breadcrumb: only render the trailing ">" + current-page
+                     * segment when the category abbreviation carries a real
+                     * value. Previously an empty singkatan_jenis fell back to
+                     * the literal '-' placeholder, producing a dangling
+                     * "Beranda > Peraturan > -" that read as a broken link.
+                     */
+                    $crumbCurrent = trim((string) $model->singkatan_jenis);
+                    if ($crumbCurrent !== '' && $crumbCurrent !== '-') {
+                        $crumbCurrent = Html::encode($crumbCurrent);
+                    } else {
+                        $crumbCurrent = '';
+                    }
+                    ?>
+
                     <p>
                         <?= Html::a(
                             'Beranda',
@@ -783,18 +830,16 @@ CSS
                         &nbsp;&gt;&nbsp;
 
                         <?= Html::a(
-                            'Peraturan',
-                            ['/dokumen/peraturan']
+                            'Produk Hukum',
+                            ['/dokumen/index']
                         ) ?>
 
-                        &nbsp;&gt;&nbsp;
-
-                        <span>
-                            <?= Html::encode(
-                                $model->singkatan_jenis
-                                ?: 'Produk Hukum'
-                            ) ?>
-                        </span>
+                        <?php if ($crumbCurrent !== ''): ?>
+                            &nbsp;&gt;&nbsp;
+                            <span>
+                                <?= $crumbCurrent ?>
+                            </span>
+                        <?php endif; ?>
                     </p>
 
 
@@ -966,6 +1011,28 @@ CSS
 
                     </div>
 
+                    <?php if (count($attachments) > 1): ?>
+                        <div class="document-info-card">
+                            <h2>Lampiran Dokumen</h2>
+                            <?php foreach ($attachments as $attachment): ?>
+                                <p>
+                                    <?= Html::encode($attachment->judul_lampiran) ?>
+                                    <?php if (!$attachment->isPubliclyAccessible()): ?>
+                                        <span>Akses terbatas &mdash; hubungi administrator JDIH.</span>
+                                    <?php elseif (DocumentStorage::exists($attachment->dokumen_lampiran)): ?>
+                                        <?= Html::a('Pratinjau', ['/dokumen/preview', 'id' => $model->id,
+                                            'attachmentId' => $attachment->id], ['target' => '_blank', 'rel' => 'noopener']) ?>
+                                        &middot;
+                                        <?= Html::a('Unduh', ['/dokumen/download', 'id' => $model->id,
+                                            'attachmentId' => $attachment->id]) ?>
+                                    <?php else: ?>
+                                        <span>File belum tersedia.</span>
+                                    <?php endif; ?>
+                                </p>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+
                 </section>
 
 
@@ -1072,6 +1139,7 @@ CSS
                                             [
                                                 '/dokumen/download',
                                                 'id' => $model->abstrak,
+                                                'docId' => $model->id,
                                             ]
                                         ) ?>
 

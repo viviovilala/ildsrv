@@ -102,10 +102,13 @@ $chartConfig = [
 </div>
 
 <?php
-$this->registerJsFile('https://cdn.jsdelivr.net/npm/chart.js', ['depends' => [\frontend\assets\AppAsset::class]]);
+use frontend\assets\ChartJsAsset;
+
+ChartJsAsset::register($this);
 $chartJson = Json::encode($chartConfig);
 $this->registerJs(<<<JS
 (function () {
+    if (typeof Chart === 'undefined') { return; }
     const config = {$chartJson};
     const palette = ['#1e264c', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'];
 
@@ -124,8 +127,8 @@ $this->registerJs(<<<JS
             },
             options: {
                 responsive: true,
-                plugins: { legend: { display: false } },
-                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                legend: { display: false },
+                scales: { yAxes: [{ ticks: { beginAtZero: true, precision: 0 } }] }
             }
         });
     }

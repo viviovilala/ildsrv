@@ -16,8 +16,8 @@ $this->title = $pageTitle;
 $this->registerMetaTag([
     'name' => 'description',
     'content' => 'Koleksi ' . $pageTitle . ' — Dokumen pembentukan peraturan perundang-undangan.',
-]);
-$this->registerMetaTag(['name' => 'robots', 'content' => 'index, follow']);
+], 'description');
+$this->registerMetaTag(['name' => 'robots', 'content' => 'index, follow'], 'robots');
 ?>
 
 <h1 class="visually-hidden"><?= htmlspecialchars($pageTitle) ?></h1>

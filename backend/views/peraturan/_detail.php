@@ -11,7 +11,10 @@ use yii\widgets\DetailView;
     <?= Html::a('<i class="fa fa-mail-reply"></i> Kembali', ['index'], ['class' => 'btn btn-success btn-flat']) ?>
     <?= Html::a('<i class="fa fa-pencil"></i> Ubah Data Utama', ['update', 'id' => $model->id], ['class' => 'btn btn-primary btn-flat']) ?>
 
-    <?= Html::a('<i class="fa fa-pencil"></i> Ubah Dokumen', ['ubah-lampiran', 'id' => $model->id], ['class' => 'btn btn-danger btn-flat']) ?>
+    <?php $primaryAttachment = $model->dokumen; ?>
+    <?= $primaryAttachment !== null
+        ? Html::a('<i class="fa fa-pencil"></i> Ubah Dokumen', ['ubah-lampiran', 'id' => $primaryAttachment->id], ['class' => 'btn btn-danger btn-flat'])
+        : Html::a('<i class="fa fa-plus"></i> Tambah Dokumen', ['tambah-lampiran', 'id' => $model->id], ['class' => 'btn btn-danger btn-flat']) ?>
 
     <!-- Update JDIH 2022 START -->
 
@@ -82,13 +85,26 @@ use yii\widgets\DetailView;
                 }
             ],
             [
-                'label' => 'Dokumen Abstrak',
-                'format' => 'raw',
-                'value' => function ($data) {
-                    //return Html::a($data->abstrak, ['download-abstrak', 'id' => $data->abstrak], ['target' => '_blank']);
-                    return Html::a($data->abstrak, ['../common/dokumen/' . $data->abstrak], ['target' => '_blank', 'title' => 'lihat file']);
-                }
+    'label' => 'Dokumen Abstrak',
+    'format' => 'raw',
+    'value' => function ($data) {
+        if (empty($data->abstrak)) {
+            return 'Belum ada abstrak.';
+        }
+
+        return Html::a(
+            Html::encode($data->abstrak),
+            [
+                '/peraturan/download-abstrak',
+                'id' => $data->id,
             ],
+            [
+                'target' => '_blank',
+                'rel' => 'noopener',
+            ]
+        );
+    },
+],
             // [
             //     'label' => 'Judul Lampiran',
             //     'value'=>function($data){

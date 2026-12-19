@@ -1,5 +1,7 @@
 RewriteEngine On
 
+RewriteRule ^uploads/dokumen/.*\.(pdf|docx?|xlsx?|pptx?|odt|rtf|txt|zip)$ - [F,L,NC]
+
 # Jika file/folder benar-benar ada, langsung gunakan
 RewriteCond %{REQUEST_FILENAME} -f [OR]
 RewriteCond %{REQUEST_FILENAME} -d

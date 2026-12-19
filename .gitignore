@@ -60,3 +60,42 @@ node_modules/
 /backups/*.sql.gz
 /backups/*.sql
 .superpowers/
+
+# ---- ildis-prod JDIH consolidation (added 2026-12-06) ----
+# Runtime caches / build artifacts
+.opencode/
+.agents/
+node_modules/
+vendor/
+
+# Python bytecode from ai-service / bridge
+**/__pycache__/
+*.pyc
+*.pyo
+
+# Backup + private data must never enter VCS
+/_jdih_backups/
+/backup_mysql.sql
+/document-local.sql
+/database/*.sql
+/backups/*
+!/backups/.gitkeep
+/bridge/*.dump
+/fixture/pdf/
+/scripts/ai/_native_pdfs/
+/testing/context/
+
+# Local secrets and credential-bearing files
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+
+# Legacy / scratch files not in production
+/MonografiController-old.php
+/VerifikasiController-old.php

@@ -1,0 +1,386 @@
+[
+  {
+    "verdict": "confirmed",
+    "fingerprint": "ai-service-admin-endpoint-fail-open-when-token-empty",
+    "title": "AI-service /ocr and /index/rebuild are unauthenticated when JDIH_AI_ADMIN_TOKEN is unset",
+    "description": "The admin-gate function on the ai-service returns HTTP 403 only when `settings.admin_token` is truthy; when the token is empty, both admin endpoints run unauthenticated. This fails-open at the exact point where a deployment omits the env var (the default case: prod compose substitutes an empty string).",
+    "root_cause": "The guard checks that the token is set AND matches before rejecting; the intended behaviour is to reject when the token is missing or the caller supplies a wrong value.",
+    "intended_behavior": "`_require_admin` should return 403 when `settings.admin_token` is empty OR the header does not match.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "ai-service/app/main.py",
+        "line": 153,
+        "scope": "ai-service route /api/ai/ocr",
+        "description": "POST /api/ai/ocr requires an X-Admin-Token header (or 403) before starting an OCR/index job"
+      },
+      {
+        "kind": "propagation",
+        "file": "ai-service/app/main.py",
+        "line": 165,
+        "scope": "ai-service route /api/ai/index/rebuild",
+        "description": "POST /api/ai/index/rebuild runs the same admin gate before starting a full reindex"
+      },
+      {
+        "kind": "sink",
+        "file": "ai-service/app/main.py",
+        "line": 177,
+        "scope": "_require_admin guard condition",
+        "description": "Guard returns 403 only when `settings.admin_token` is truthy AND the header mismatches; an empty token lets any caller through"
+      },
+      {
+        "kind": "sink",
+        "file": "ai-service/app/config.py",
+        "line": 35,
+        "scope": "Settings.admin_token default value",
+        "description": "Defaults to empty string when env var absent"
+      },
+      {
+        "kind": "sink",
+        "file": "docker-compose.prod.yml",
+        "line": 24,
+        "scope": "ai-service JDIH_AI_ADMIN_TOKEN compose substitution",
+        "description": "Substitutes empty string when the deploy-time env var is unset, matching the fail-open default"
+      },
+      {
+        "kind": "propagation",
+        "file": "docker-compose.prod.yml",
+        "line": 31,
+        "scope": "ai-service ports binding",
+        "description": "ai-service is host-published on 127.0.0.1:8011, so any host process can reach the admin routes"
+      }
+    ],
+    "evidence": [
+      {
+        "file": "ai-service/app/main.py",
+        "line": 177,
+        "description": "`if settings.admin_token and token != settings.admin_token: raise HTTPException(403)` — fails open when token empty"
+      },
+      {
+        "file": "ai-service/app/config.py",
+        "line": 35,
+        "description": "`admin_token = os.getenv(\"JDIH_AI_ADMIN_TOKEN\", \"\")` — empty default"
+      },
+      {
+        "file": "docker-compose.prod.yml",
+        "line": 24,
+        "description": "`JDIH_AI_ADMIN_TOKEN: ${JDIH_AI_ADMIN_TOKEN:-}` — empty default propagates"
+      },
+      {
+        "file": "frontend/controllers/AiController.php",
+        "line": 30,
+        "description": "Frontend `AiController` only ever sends JDIH_AI_URL (no admin header), so the fail-open path is not used by the PHP app but is reachable from any host-side caller"
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "environmental_dependency",
+        "description": "Deployment has not set JDIH_AI_ADMIN_TOKEN in the ai-service container environment"
+      },
+      {
+        "kind": "network_routing",
+        "description": "ai-service port is reachable from the attacker (default: 127.0.0.1:${AI_PORT:-8011} in prod compose)"
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Any process able to reach the ai-service host port can start an OCR job, force a full index rebuild, or query /api/ai/index/status without authentication.",
+      "payloads": [
+        "POST /api/ai/ocr HTTP/1.1 (body: {\"document_id\": 5187})",
+        "POST /api/ai/index/rebuild?force=true HTTP/1.1",
+        "GET /api/ai/index/status HTTP/1.1"
+      ],
+      "instructions": [
+        "1. Reach the ai-service on its host port (default 127.0.0.1:8011 per docker-compose.prod.yml).",
+        "2. Send `POST /api/ai/index/rebuild?force=true` with no `X-Admin-Token` header.",
+        "3. Observe the job starts (HTTP 200 + `{status:started}`) instead of returning 403."
+      ],
+      "observed_result": "Static source review shows `_require_admin` returns early when `settings.admin_token` is empty. Dynamic validation on the running container was not performed in this run (sandbox policy), so the fail-open behaviour is established by source reading alone; owner confirmation on the live container is a 1-line `curl` probe."
+    },
+    "remediation": {
+      "strategy": "Fail closed: reject when the token is unset or the header mismatches.",
+      "code_changes": [
+        {
+          "file_name": "ai-service/app/main.py",
+          "fixed_code": "def _require_admin(token: str | None):\n    if not settings.admin_token or token != settings.admin_token:\n        raise HTTPException(403, \"forbidden\")"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "Any host-side caller can trigger the route, but only if the deployment omits the token (which is the compose default) and reaches the host port."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "Full index rebuild is a resource-heavy operation that can be triggered repeatedly; OCR jobs run as background threads with no rate limit. Neither endpoint returns content, so confidentiality impact is limited to enumeration via status; impact is availability + cost, not data exfiltration."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The fail-open path is a one-line source fact at main.py:177; the default-empty token at config.py:35 and compose substitution at docker-compose.prod.yml:24 are unambiguous."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "frontend-sitemap-lists-unpublished-document-ids",
+    "title": "Sitemap enumerates unpublished document ids because the sitemap query omits the publish filter",
+    "description": "The sitemap builder lists document slugs/ids using only the `sembunyikan_di_opac` filter, unlike the public catalogue which filters on `is_publish=1`. Unpublished drafts therefore appear in `/sitemap.xml` and can be enumerated by an anonymous visitor, even though `DokumenController::findModel` still returns 404 on the detail route.",
+    "root_cause": "The sitemap query builds the document URL list from a filter on the OPAC visibility flag, not from the publish flag used by the catalogue.",
+    "intended_behavior": "The sitemap should list only documents where `is_publish = 1` (matching the catalogue) so unpublished ids/slugs are not enumerable by anonymous visitors.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "frontend/controllers/SitemapController.php",
+        "line": 41,
+        "scope": "sitemap document query",
+        "description": "Query filters only `sembunyikan_di_opac IS NULL OR ''` and does not require `is_publish = 1`"
+      },
+      {
+        "kind": "propagation",
+        "file": "frontend/controllers/SitemapController.php",
+        "line": 45,
+        "scope": "URL list assembly",
+        "description": "Every returned id is added to the `<loc>` set emitted as public `/dokumen/view?id=…` links"
+      },
+      {
+        "kind": "sink",
+        "file": "frontend/controllers/SitemapController.php",
+        "line": 69,
+        "scope": "XML rendering",
+        "description": "The list is echoed as sitemap XML without any additional publish check"
+      },
+      {
+        "kind": "propagation",
+        "file": "frontend/controllers/DokumenController.php",
+        "line": 326,
+        "scope": "public catalogue / findModel",
+        "description": "The catalogue's `findModel` does enforce `is_publish=1`; the sitemap's filter is inconsistent with this control"
+      }
+    ],
+    "evidence": [
+      {
+        "file": "frontend/controllers/SitemapController.php",
+        "line": 41,
+        "description": "`Dokumen::find()->select(['id','updated_at'])->where(['sembunyikan_di_opac' => null])->orWhere(['sembunyikan_di_opac' => ''])` — no `is_publish` filter"
+      },
+      {
+        "file": "frontend/controllers/DokumenController.php",
+        "line": 326,
+        "description": "`actionView` enforces `is_publish=1` in `findModel`, so the sitemap filter is broader than the detail route"
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "data_state",
+        "description": "At least one document row has `is_publish = 0` (draft/unpublished) and `sembunyikan_di_opac IS NULL OR ''`."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "Anonymous visitor fetches /sitemap.xml and observes `<loc>` entries for unpublished document ids; each id can then be used to confirm the id exists even though the detail route 404s.",
+      "payloads": [
+        "GET /sitemap.xml HTTP/1.1",
+        "GET /dokumen/view?id=<enumerated-id> HTTP/1.1"
+      ],
+      "instructions": [
+        "1. Request `GET /sitemap.xml` as an anonymous user.",
+        "2. For any id in the output, request `GET /dokumen/view?id=<id>`.",
+        "3. Confirm the detail view returns 404 while the id is still enumerated by the sitemap — evidence of the filter mismatch."
+      ],
+      "observed_result": "Not dynamically reproduced in this run (sandbox policy). Source-only confirmation is strong: the sitemap query omits the publish filter used everywhere else on the public catalogue."
+    },
+    "remediation": {
+      "strategy": "Constrain the sitemap query to the same publish predicate the catalogue uses.",
+      "code_changes": [
+        {
+          "file_name": "frontend/controllers/SitemapController.php",
+          "fixed_code": "$dokumen = Dokumen::find()->select(['id','updated_at'])\n    ->where(['is_publish' => 1])\n    ->andWhere(['OR', ['sembunyikan_di_opac' => null], ['sembunyikan_di_opac' => '']])\n    ->orderBy(['id' => SORT_DESC])->asArray()->all();"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "high",
+        "reason": "The sitemap is fetched by crawlers and is trivially reachable by any anonymous visitor."
+      },
+      "impact": {
+        "score": "low",
+        "reason": "Discloses existence of unpublished ids/slugs; no content, metadata fields beyond id/updated_at are exposed. The detail route still 404s."
+      },
+      "overall_severity": "low"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The source-only evidence is one-line and the inconsistent filter with the catalogue is directly visible."
+    }
+  },
+  {
+    "verdict": "confirmed",
+    "fingerprint": "frontend-member-password-change-no-current-password-or-session-invalidation",
+    "title": "Frontend member password change accepts a new password without verifying the current one and does not invalidate existing sessions",
+    "description": "`ProfileController::actionPassword` loads the new password into the `Member` model, hashes it, and saves. No current-password re-check is required and no session/auth-key rotation occurs. A CSRF token is still enforced by Yii's default filter, so a plain CSRF is not the issue; the finding is a missing re-authentication step and missing session invalidation around a sensitive credential change.",
+    "root_cause": "The action trusts the authenticated session to authorise a password change; it does not require the member to prove knowledge of the current password nor rotate existing auth keys.",
+    "intended_behavior": "A password change should require the current password (or a recent re-authentication) and rotate the member's auth key so previously-issued remember-me cookies stop validating.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "frontend/controllers/ProfileController.php",
+        "line": 92,
+        "scope": "frontend member password change action",
+        "description": "Loads the POST body into the `Member` model and hashes the submitted `password_hash` field"
+      },
+      {
+        "kind": "propagation",
+        "file": "frontend/controllers/ProfileController.php",
+        "line": 98,
+        "scope": "hash generation",
+        "description": "Uses the submitted `password_hash` attribute as the plaintext input to `generatePasswordHash`; the attribute name is misleading but the value is the new plaintext"
+      },
+      {
+        "kind": "sink",
+        "file": "frontend/controllers/ProfileController.php",
+        "line": 100,
+        "scope": "model save",
+        "description": "Persists the new hash without ever verifying the previous password"
+      }
+    ],
+    "evidence": [
+      {
+        "file": "frontend/controllers/ProfileController.php",
+        "line": 92,
+        "description": "No `$model->validatePassword($current)` call and no `Yii::$app->user->getIdentity()->rotateAuthKey()` after save."
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "authentication_level",
+        "description": "Attacker is in possession of a live, authenticated session cookie for the target member (e.g. via a shared computer, session fixation, or a stolen cookie)."
+      }
+    ],
+    "execution": {
+      "attacker_perspective": "An attacker with the member's authenticated session cookie can silently change the account password without knowing the old one, then log the legitimate user out on the next visit.",
+      "payloads": [
+        "POST /profile/password?id=<own-id> HTTP/1.1 (form: Member[password_hash]=<new-plaintext> + _csrf)"
+      ],
+      "instructions": [
+        "1. Authenticate as a member in a browser and capture the session cookie.",
+        "2. Replay `POST /profile/password` with a new password and no current-password field.",
+        "3. Observe the change succeeds (HTTP 302 + success flash) and the old password no longer authenticates."
+      ],
+      "observed_result": "Source-only confirmation; not dynamically reproduced in this run (sandbox policy)."
+    },
+    "remediation": {
+      "strategy": "Require the current password and rotate the auth key on save.",
+      "code_changes": [
+        {
+          "file_name": "frontend/controllers/ProfileController.php",
+          "fixed_code": "if (!$model->validatePassword(Yii::$app->request->post('Member')['current_password'] ?? '')) {\n    $model->addError('password_hash', 'Password saat ini salah');\n    return $this->render('update-password', ['model' => $model]);\n}\n// … existing load/hash/save …\nYii::$app->user->getIdentity()->rotateAuthKey();"
+        }
+      ]
+    },
+    "severity": {
+      "likelihood": {
+        "score": "medium",
+        "reason": "Requires an already-authenticated session (not a remote pre-auth attacker)."
+      },
+      "impact": {
+        "score": "medium",
+        "reason": "Account takeover of the member account once a session is obtained; no privilege escalation to backend operators."
+      },
+      "overall_severity": "medium"
+    },
+    "confidence": {
+      "score": "high",
+      "reason": "The entire action body is short and the missing steps are visible."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "ai-service-admin-token-live-value-unknown",
+    "title": "Live value of JDIH_AI_ADMIN_TOKEN in the running prod container is not observable from source",
+    "description": "The fail-open severity of the confirmed finding above depends on whether the running container has `JDIH_AI_ADMIN_TOKEN` set. The repo source and compose defaults show empty, but the running environment (which may override the compose default) cannot be inspected from the repository alone.",
+    "claimed_root_cause": "The `_require_admin` guard fails open when the token is empty (main.py:177); the severity is anchored to the deployment default.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "ai-service/app/main.py",
+        "line": 177,
+        "scope": "_require_admin guard",
+        "description": "Guard only returns 403 when the token is truthy"
+      },
+      {
+        "kind": "propagation",
+        "file": "docker-compose.prod.yml",
+        "line": 24,
+        "scope": "compose substitution default",
+        "description": "Empty default when env var is unset at deploy time"
+      }
+    ],
+    "evidence": [
+      {
+        "file": "ai-service/app/config.py",
+        "line": 35,
+        "description": "Token defaults to empty string in source"
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "environmental_dependency",
+        "description": "Whether the live container has JDIH_AI_ADMIN_TOKEN set to a strong value or left empty."
+      }
+    ],
+    "missing_for_validation": "Owner-observed check: `docker exec ildis-prod-ai-service sh -lc 'test -n \"$JDIH_AI_ADMIN_TOKEN\" && echo set || echo empty'` on the production host. The check is a boolean test only; the value must not be printed.",
+    "confidence": {
+      "score": "high",
+      "reason": "The source-side fail-open is confirmed independently; this record exists to track the deployment-side anchor."
+    }
+  },
+  {
+    "verdict": "needs_validation",
+    "fingerprint": "reverse-proxy-tls-termination-unobserved",
+    "title": "TLS termination and public port exposure for the prod deployment are not established by source",
+    "description": "The compose prod file publishes the app on host port 8090 and the ai-service on 127.0.0.1:8011. The repository documents a Traefik smart-toggle plan but ships no Traefik config. Whether the production host runs TLS termination in front of nginx, and what the public firewall allows, cannot be settled from the repo.",
+    "claimed_root_cause": "No committed Traefik/Caddy compose fragment; `docker/nginx/default.conf` listens on port 80 in plain HTTP.",
+    "trace": [
+      {
+        "kind": "entrypoint",
+        "file": "docker/nginx/default.conf",
+        "line": 1,
+        "scope": "nginx listener",
+        "description": "Plain HTTP listener inside the app container"
+      },
+      {
+        "kind": "propagation",
+        "file": "docker-compose.prod.yml",
+        "line": 30,
+        "scope": "app ports",
+        "description": "App port published to host without TLS termination in the compose file"
+      },
+      {
+        "kind": "propagation",
+        "file": "docs/superpowers/plans/2025-05-26-traefik-ssl-superadmin.md",
+        "line": 5,
+        "scope": "Traefik deployment plan",
+        "description": "Plan states Traefik is added only when the install is not already behind a proxy; actual front door not committed"
+      }
+    ],
+    "evidence": [
+      {
+        "file": "docker-compose.prod.yml",
+        "line": 30,
+        "description": "App port binding is plain HTTP to the host"
+      }
+    ],
+    "conditions": [
+      {
+        "kind": "network_routing",
+        "description": "Actual reverse-proxy/TLS termination in front of the published ports."
+      }
+    ],
+    "missing_for_validation": "Owner-observed check: `docker ps` on the production host plus a listing of the reverse-proxy config (Traefik/Caddy/nginx) in front of the published 8090/8011 ports.",
+    "confidence": {
+      "score": "medium",
+      "reason": "Cookie secure/sameSite attributes already gate transport; the finding is limited to whether the front door terminates TLS."
+    }
+  }
+]

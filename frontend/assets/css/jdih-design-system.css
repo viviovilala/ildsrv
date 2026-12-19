@@ -1,0 +1,455 @@
+/* ==========================================================================
+   JDIH UPNVJT — DESIGN SYSTEM
+   Scoped component tokens. No global element resets.
+
+   Palette
+   -------
+   --jdih-green-900 : #10381F
+   --jdih-green-700 : #174B2B
+   --jdih-green-600 : #286143
+   --jdih-green-050 : #E8F0E9
+   --jdih-gold-400 : #E8BC38
+   --jdih-bg        : #F7F8F5
+   --jdih-surface   : #FFFFFF
+   --jdih-text      : #1F2923
+   --jdih-muted     : #66736A
+   --jdih-border    : #DCE3DB
+   --jdih-error     : #B42318
+   --jdih-warning   : #9A6700
+   --jdih-success   : #237A45
+   --radius-sm 6 / --radius-md 10 / --radius-lg 16
+   ========================================================================== */
+
+:root {
+  --jdih-green-900: #10381F;
+  --jdih-green-700: #174B2B;
+  --jdih-green-600: #286143;
+  --jdih-green-100: #EAF2EC;
+  --jdih-green-050: #E8F0E9;
+  --jdih-gold-400: #E8BC38;
+  --jdih-gold-050: #FBF4E2;
+  --jdih-bg: #F7F8F5;
+  --jdih-surface: #FFFFFF;
+  --jdih-text: #1F2923;
+  --jdih-muted: #66736A;
+  --jdih-border: #DCE3DB;
+  --jdih-error: #B42318;
+  --jdih-warning: #9A6700;
+  --jdih-success: #237A45;
+  --jdih-radius-sm: 6px;
+  --jdih-radius-md: 10px;
+  --jdih-radius-lg: 16px;
+  --jdih-shadow-sm: 0 1px 2px rgba(31, 41, 35, .06);
+  --jdih-shadow-md: 0 8px 24px rgba(31, 41, 35, .07);
+  --jdih-shadow-lg: 0 18px 48px rgba(16, 56, 31, .12);
+  --jdih-font-sans: "Inter", "Plus Jakarta Sans", "Source Sans 3", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --jdih-font-serif: "Iowan Old Style", "Palatino Linotype", "URW Palladio L",
+    "Book Antiqua", Georgia, "Times New Roman", serif;
+}
+
+/* --------------------------------------------------------------------------
+   Typography primitives (component-scoped only)
+   -------------------------------------------------------------------------- */
+
+.jdih-page-title, .jdih-product-title {
+  font-family: var(--jdih-font-sans);
+  font-weight: 700;
+  letter-spacing: -0.022em;
+}
+
+.jdih-page-title { font-size: 34px; line-height: 1.18; }
+.jdih-product-title { font-size: 34px; line-height: 1.18; }
+
+.jdih-lede {
+  max-width: 720px;
+  font-size: 15px;
+  line-height: 1.65;
+  color: var(--jdih-muted);
+}
+
+/* --------------------------------------------------------------------------
+   Header
+   -------------------------------------------------------------------------- */
+
+.jdih-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  background: rgba(255, 255, 255, .96);
+  border-bottom: 1px solid var(--jdih-border);
+  backdrop-filter: blur(10px);
+}
+
+.jdih-header__inner {
+  min-height: 70px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 0 24px;
+}
+
+.jdih-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  text-decoration: none;
+  color: var(--jdih-text);
+  min-width: 0;
+}
+
+.jdih-header__brand img {
+  height: 40px;
+  width: auto;
+  object-fit: contain;
+}
+
+.jdih-header__brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.jdih-header__brand-name {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -.01em;
+}
+
+.jdih-header__brand-sub {
+  margin-top: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--jdih-green-600);
+}
+
+.jdih-header-search {
+  flex: 1;
+  max-width: 560px;
+  position: relative;
+}
+
+.jdih-header-search .form-control {
+  height: 42px;
+  border-color: var(--jdih-border);
+  background: var(--jdih-bg);
+  padding-left: 42px;
+  font-size: 15px;
+}
+
+.jdih-header-search .form-control:focus {
+  border-color: var(--jdih-green-600);
+  box-shadow: 0 0 0 .2rem rgba(40, 97, 67, .14);
+  background: #fff;
+}
+
+.jdih-header-search__icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--jdih-muted);
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+   Buttons — component-scoped utility modifiers
+   -------------------------------------------------------------------------- */
+
+.jdih-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45em;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--jdih-radius-sm);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease,
+    transform .15s ease, box-shadow .15s ease;
+}
+
+.jdih-btn:hover { transform: translateY(-1px); }
+.jdih-btn:active { transform: translateY(0); }
+
+.jdih-btn:focus-visible {
+  outline: 3px solid rgba(232, 188, 56, .55);
+  outline-offset: 2px;
+}
+
+.jdih-btn--primary {
+  background: var(--jdih-green-700);
+  color: #fff;
+}
+.jdih-btn--primary:hover { background: var(--jdih-green-600); }
+
+.jdih-btn--secondary {
+  background: #fff;
+  border-color: var(--jdih-border);
+  color: var(--jdih-text);
+}
+.jdih-btn--secondary:hover { background: var(--jdih-green-050); border-color: #C4D2C7; }
+
+.jdih-btn--ghost {
+  background: transparent;
+  color: var(--jdih-green-700);
+  padding: 0 10px;
+}
+.jdih-btn--ghost:hover { background: var(--jdih-green-050); }
+
+.jdih-btn--gold {
+  background: var(--jdih-gold-400);
+  color: #26331D;
+}
+.jdih-btn--gold:hover { background: #D9A91F; }
+
+.jdih-btn--quiet {
+  background: transparent;
+  color: var(--jdih-muted);
+  padding: 0 12px;
+  height: 34px;
+}
+.jdih-btn--quiet:hover { background: #F1F3EF; color: var(--jdih-text); }
+
+.jdih-btn--sm {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.jdih-btn--lg {
+  height: 48px;
+  padding: 0 24px;
+  font-size: 15px;
+}
+
+/* --------------------------------------------------------------------------
+   Breadcrumbs
+   -------------------------------------------------------------------------- */
+
+.jdih-breadcrumb {
+  font-size: 13px;
+  color: var(--jdih-muted);
+}
+
+.jdih-breadcrumb ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.jdih-breadcrumb li + li::before {
+  content: "/";
+  margin-right: 10px;
+  color: #A3AAA4;
+}
+
+/* --------------------------------------------------------------------------
+   Badges
+   -------------------------------------------------------------------------- */
+
+.jdih-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: .35em;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.jdih-badge--neutral {
+  background: #F1F3EF;
+  color: #4A564D;
+  border-color: #E2E6E0;
+}
+
+.jdih-badge--green {
+  background: var(--jdih-green-050);
+  color: var(--jdih-green-700);
+  border-color: #CFE0D6;
+}
+
+.jdih-badge--gold {
+  background: var(--jdih-gold-050);
+  color: #7A5A0B;
+  border-color: #F0E0B7;
+}
+
+.jdih-badge--success {
+  background: #EAF6EE;
+  color: #1D6B3F;
+  border-color: #CDE9D7;
+}
+
+.jdih-badge--warning {
+  background: #FFF6E5;
+  color: #8A5A00;
+  border-color: #F4E1BC;
+}
+
+.jdih-badge--danger {
+  background: #FBEAE8;
+  color: var(--jdih-error);
+  border-color: #F4CFC9;
+}
+
+.jdih-badge--neutral-subtle {
+  background: #F6F7F5;
+  color: var(--jdih-muted);
+  border-color: var(--jdih-border);
+}
+
+/* --------------------------------------------------------------------------
+   Focus / accessibility
+   -------------------------------------------------------------------------- */
+
+.jdih-focus-ring:focus-visible {
+  outline: 3px solid rgba(232, 188, 56, .6);
+  outline-offset: 2px;
+}
+
+.visually-hidden:focus,
+.jdih-sr-only {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+/* --------------------------------------------------------------------------
+   Site content primitives
+   -------------------------------------------------------------------------- */
+
+.jdih-section {
+  padding-top: 40px;
+  padding-bottom: 40px;
+}
+
+.jdih-section--tight {
+  padding-top: 28px;
+  padding-bottom: 28px;
+}
+
+.jdih-section-surface {
+  background: var(--jdih-bg);
+}
+
+.jdih-section-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--jdih-green-600);
+}
+
+.jdih-section-title {
+  margin-top: 10px;
+  font-family: var(--jdih-font-sans);
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -.018em;
+  color: var(--jdih-text);
+}
+
+.jdih-section-desc {
+  margin-top: 10px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--jdih-muted);
+}
+
+/* --------------------------------------------------------------------------
+   AI citation
+   -------------------------------------------------------------------------- */
+
+a.jdih-cite {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 .3rem;
+  border-radius: 5px;
+  font-size: .72em;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: super;
+  color: var(--jdih-green-700);
+  background: var(--jdih-green-050);
+  text-decoration: none;
+  transition: background .15s ease;
+}
+
+a.jdih-cite:hover { background: #D6E5DB; }
+
+.jdih-ai-message-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: .35em;
+  margin-top: .75rem;
+  padding: .3rem .6rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--jdih-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.jdih-ai-message-copy:hover { background: #F1F3EF; color: var(--jdih-text); }
+
+/* --------------------------------------------------------------------------
+   Scrollbar (thin, unobtrusive)
+   -------------------------------------------------------------------------- */
+
+.jdih-scrollbar { scrollbar-width: thin; scrollbar-color: #C9D3CA transparent; }
+.jdih-scrollbar::-webkit-scrollbar { width: 10px; height: 10px; }
+.jdih-scrollbar::-webkit-scrollbar-thumb {
+  background: #C9D3CA;
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+.jdih-scrollbar::-webkit-scrollbar-thumb:hover { background: #AFBFB4; background-clip: content-box; }
+
+/* --------------------------------------------------------------------------
+   Reduced motion
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .jdih-btn:hover,
+  .jdih-btn:active,
+  .jdih-ai-result,
+  .jdih-ai-result:hover {
+    transform: none !important;
+    transition: none !important;
+  }
+}

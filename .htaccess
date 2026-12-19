@@ -39,6 +39,10 @@
 # Settings to hide index.php and ensure pretty urls
 RewriteEngine on
 
+# PDFs and other document files require publication/authorization checks in Yii.
+# Branding and news images in these legacy directories remain available.
+RewriteRule ^(common/dokumen|uploads/dokumen|frontend/web/uploads/dokumen|backend/web/uploads)/.*\.(pdf|docx?|xlsx?|pptx?|odt|rtf|txt|zip)$ - [F,L,NC]
+
 # if a directory or a file exists, use it directly
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

@@ -4,6 +4,8 @@ namespace frontend\controllers;
 
 use common\components\DocumentCounter;
 use common\components\DocumentGroup;
+use common\components\SafeDownload;
+use frontend\models\DataLampiran;
 use frontend\models\DocumentType;
 use Yii;
 use frontend\models\Dokumen;
@@ -12,7 +14,6 @@ use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
-use yii\web\UploadedFile;
 
 /**
  * DokumenController implements the CRUD actions for Dokumen model.
@@ -62,57 +63,27 @@ class DokumenController extends Controller
 
     public function actionIndex2($id)
     {
-        $searchModel = new DokumenSearch(['bentuk_peraturan' => $id]);
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-
-        return $this->render('index', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
+        return $this->redirectToCatalog((int) $id);
     }
 
     public function actionPeraturan()
     {
-        $searchModel = new DokumenSearch(['tipe_dokumen' => Dokumen::TYPE_PERATURAN]);
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-
-        return $this->render('index-peraturan', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
+        return $this->redirectToCatalog();
     }
 
     public function actionMonografi()
     {
-        $searchModel = new DokumenSearch(['tipe_dokumen' => Dokumen::TYPE_MONOGRAFI]);
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-
-        return $this->render('index-monografi', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
+        return $this->redirectToCatalog();
     }
 
     public function actionArtikel()
     {
-        $searchModel = new DokumenSearch(['tipe_dokumen' => Dokumen::TYPE_ARTIKEL]);
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-
-        return $this->render('index-artikel', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
+        return $this->redirectToCatalog();
     }
 
     public function actionPutusan()
     {
-        $searchModel = new DokumenSearch(['tipe_dokumen' => Dokumen::TYPE_PUTUSAN]);
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-
-        return $this->render('index-putusan', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
+        return $this->redirectToCatalog();
     }
 
     public function actionLegislationFormation($slug = null)
@@ -142,79 +113,55 @@ class DokumenController extends Controller
     
     public function actionUu()
     {
-        $searchModel = new DokumenSearch(['jenis_peraturan' => 'UNDANG-UNDANG']);
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-
-        return $this->render('index-uu', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
+        return $this->redirectToCatalog();
     }
 
     public function actionBuku()
     {
-        $searchModel = new DokumenSearch(['jenis_peraturan' => 'BUKU HUKUM']);
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-
-        return $this->render('index-buku', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
+        return $this->redirectToCatalog();
     }
 
     public function actionMajalah()
     {
-        $searchModel = new DokumenSearch(['jenis_peraturan' => 'MAJALAH HUKUM']);
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-
-        return $this->render('index-majalah', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
+        return $this->redirectToCatalog();
     }
 
     public function actionMa()
     {
-        $searchModel = new DokumenSearch(['jenis_peraturan' => 'PUTUSAN MAHKAMAH AGUNG']);
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-
-        return $this->render('index-putusan', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
+        return $this->redirectToCatalog();
     }
 
      public function actionInggris()
     {
-        $searchModel = new DokumenSearch(['singkatan_jenis' => 'PERATURAN BERBAHASA INGGRIS']);
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-
-        return $this->render('index-inggris', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
+        return $this->redirectToCatalog();
     }
     
      public function actionBerlaku()
     {
-        $searchModel = new DokumenSearch(['status' => 'Berlaku', 'tipe_dokumen' => Dokumen::TYPE_PERATURAN]);
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-
-        return $this->render('index-berlaku', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
+        return $this->redirectToCatalog();
     }
 
      public function actionTberlaku()
     {
-        $searchModel = new DokumenSearch(['status' => 'Tidak Berlaku', 'tipe_dokumen' => Dokumen::TYPE_PERATURAN]);
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
+        return $this->redirectToCatalog();
+    }
 
-        return $this->render('index-tberlaku', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
+    /**
+     * Legacy catalogue entry points now 301 to the single canonical
+     * /dokumen catalogue. Filters are preserved so old bookmarks keep
+     * narrowing the result instead of silently resetting.
+     */
+    private function redirectToCatalog(?int $bentukPeraturan = null)
+    {
+        $params = Yii::$app->request->queryParams;
+        if ($bentukPeraturan !== null) {
+            unset($params['id']);
+            if ($bentukPeraturan > 0) {
+                $params['DokumenSearch']['bentuk_peraturan'] = $bentukPeraturan;
+            }
+        }
+
+        return $this->redirect(array_merge(['/dokumen/index'], $params), 301);
     }
     
     /**
@@ -234,9 +181,11 @@ class DokumenController extends Controller
 
         $title = $model->judul;
         $deskripsi = $model->abstrak ? strip_tags($model->abstrak) : $model->judul;
+        $canonicalUrl = Yii::$app->urlManager->createAbsoluteUrl(['/dokumen/view', 'id' => $model->id, 'slug' => $model->getUrlSlug()]);
 
-        // Dynamic meta description
+        // Dynamic meta description and canonical (the layout renders them once).
         $this->view->params['description'] = mb_substr($deskripsi, 0, 160);
+        $this->view->params['canonical'] = $canonicalUrl;
 
         $jenisperaturan = DocumentType::find()->where(['singkatan' => $model->singkatan_jenis])->one();
         if (!empty($jenisperaturan)) {
@@ -250,18 +199,18 @@ class DokumenController extends Controller
             ];
         }
 
-        // Open Graph tags
-        $canonicalUrl = Yii::$app->urlManager->createAbsoluteUrl(['/dokumen/view', 'id' => $model->id, 'slug' => $model->getUrlSlug()]);
-        $this->view->registerMetaTag(['property' => 'og:title', 'content' => $title]);
-        $this->view->registerMetaTag(['property' => 'og:description', 'content' => mb_substr($deskripsi, 0, 200)]);
-        $this->view->registerMetaTag(['property' => 'og:url', 'content' => $canonicalUrl]);
-        $this->view->registerMetaTag(['property' => 'og:type', 'content' => 'article']);
-        $this->view->registerMetaTag(['property' => 'og:site_name', 'content' => 'JDIH UPNVJT']);
+        // Open Graph tags (keyed so the layout can never emit duplicates).
+        $this->view->registerMetaTag(['property' => 'og:title', 'content' => $title], 'og:title');
+        $this->view->registerMetaTag(['property' => 'og:description', 'content' => mb_substr($deskripsi, 0, 200)], 'og:description');
+        $this->view->registerMetaTag(['property' => 'og:url', 'content' => $canonicalUrl], 'og:url');
+        $this->view->registerMetaTag(['property' => 'og:type', 'content' => 'article'], 'og:type');
+        $this->view->registerMetaTag(['property' => 'og:site_name', 'content' => 'JDIH UPNVJT'], 'og:site_name');
 
         // Twitter Card tags
-        $this->view->registerMetaTag(['name' => 'twitter:card', 'content' => 'summary']);
-        $this->view->registerMetaTag(['name' => 'twitter:title', 'content' => $title]);
-        $this->view->registerMetaTag(['name' => 'twitter:description', 'content' => mb_substr($deskripsi, 0, 200)]);
+        $this->view->registerMetaTag(['name' => 'twitter:card', 'content' => 'summary'], 'twitter:card');
+        $this->view->registerMetaTag(['name' => 'twitter:title', 'content' => $title], 'twitter:title');
+        $this->view->registerMetaTag(['name' => 'twitter:description', 'content' => mb_substr($deskripsi, 0, 200)], 'twitter:description');
+        $this->view->registerMetaTag(['name' => 'twitter:url', 'content' => $canonicalUrl], 'twitter:url');
 
         // Structured Data (Schema.org) for Legal Document
         $structuredData = [
@@ -318,11 +267,16 @@ class DokumenController extends Controller
      */
     protected function findModel($id)
     {
-        if (($model = Dokumen::findOne($id)) !== null) {
-            return $model;
-        } else {
-            throw new NotFoundHttpException('The requested page does not exist.');
+        if (!is_scalar($id) || !preg_match('/^[1-9][0-9]*$/D', (string) $id)) {
+            throw new NotFoundHttpException('Dokumen tidak ditemukan.');
         }
+
+        $model = Dokumen::find()->where(['id' => $id, 'is_publish' => 1])->one();
+        if ($model === null) {
+            throw new NotFoundHttpException('Dokumen tidak ditemukan atau belum dipublikasikan.');
+        }
+
+        return $model;
     }
 
 
@@ -337,18 +291,72 @@ class DokumenController extends Controller
         return $result;
     }
 
-    public function actionDownload($id, $docId = null)
+    public function actionPreview($id, $attachmentId = null)
     {
-        if ($docId !== null) {
-            DocumentCounter::assertFileBelongsToDocument((int) $docId, $id);
-            DocumentCounter::recordDownload((int) $docId);
+        $model = $this->findModel($id);
+        $attachment = $this->findAttachment($model->id, $attachmentId);
+        if (strtolower(pathinfo($attachment->dokumen_lampiran, PATHINFO_EXTENSION)) !== 'pdf') {
+            throw new NotFoundHttpException('PDF tidak ditemukan.');
         }
 
-        $publicPath = Yii::getAlias('@frontend/web/uploads/dokumen');
-        $baseAlias = is_file($publicPath . DIRECTORY_SEPARATOR . basename($id))
-            ? '@frontend/web/uploads/dokumen'
-            : '@common/dokumen';
+        return SafeDownload::sendDocument($attachment->dokumen_lampiran, true);
+    }
 
-        return \common\components\SafeDownload::sendFile($baseAlias, $id);
+    /** Accept a document ID, or a legacy filename after checking its published owner. */
+    public function actionDownload($id, $docId = null, $attachmentId = null)
+    {
+        if ($docId === null && is_scalar($id) && ctype_digit((string) $id)) {
+            $model = $this->findModel($id);
+            $filename = $this->findAttachment($model->id, $attachmentId)->dokumen_lampiran;
+        } else {
+            if (!is_string($id) || $id === '' || preg_match('~[\\\\/\x00]~', $id)) {
+                throw new NotFoundHttpException('File tidak ditemukan.');
+            }
+            if ($docId === null) {
+                // Keep old public links working, but never infer ownership from the filesystem.
+                $docId = DataLampiran::find()->alias('attachment')->select('attachment.id_dokumen')
+                    ->innerJoin('document', '[[document.id]] = [[attachment.id_dokumen]]')
+                    ->where(['attachment.dokumen_lampiran' => $id, 'document.is_publish' => 1])->scalar();
+                if (!$docId) {
+                    $docId = Dokumen::find()->select('id')->where(['abstrak' => $id, 'is_publish' => 1])->scalar();
+                }
+            }
+            $model = $this->findModel($docId);
+            DocumentCounter::assertFileBelongsToDocument((int) $model->id, $id);
+            // Attachment-level privacy also applies to legacy filename links.
+            if (!DocumentCounter::fileIsPubliclyServable((int) $model->id, $id)) {
+                throw new NotFoundHttpException('File tidak ditemukan.');
+            }
+            $filename = $id;
+        }
+
+        $response = SafeDownload::sendDocument($filename);
+        DocumentCounter::recordDownload((int) $model->id);
+        return $response;
+    }
+
+    private function findAttachment($documentId, $attachmentId = null): DataLampiran
+    {
+        $query = DataLampiran::find()->where(['id_dokumen' => $documentId])
+            ->andWhere(['not', ['dokumen_lampiran' => null]])
+            ->andWhere(['<>', 'dokumen_lampiran', ''])
+            ->orderBy(['urutan' => SORT_ASC, 'id' => SORT_ASC]);
+        if ($attachmentId !== null) {
+            if (!is_scalar($attachmentId) || !preg_match('/^[1-9][0-9]*$/D', (string) $attachmentId)) {
+                throw new NotFoundHttpException('Lampiran tidak ditemukan.');
+            }
+            $query->andWhere(['id' => $attachmentId]);
+        }
+        $attachment = $query->one();
+        if ($attachment === null) {
+            throw new NotFoundHttpException('Lampiran tidak ditemukan.');
+        }
+        // Restricted originals (personal data) are never served anonymously.
+        // Authorized administrators use the backend RBAC routes. 404 keeps the
+        // existence of the attachment from being disclosed.
+        if (!$attachment->isPubliclyAccessible()) {
+            throw new NotFoundHttpException('Lampiran tidak ditemukan.');
+        }
+        return $attachment;
     }
 }

@@ -87,7 +87,8 @@ class Peraturan extends \yii\db\ActiveRecord
 
     public function getDokumen()
     {
-        return $this->hasOne(DataLampiran::className(), ['id_dokumen' => 'id']);
+        return $this->hasOne(DataLampiran::className(), ['id_dokumen' => 'id'])
+            ->orderBy(['urutan' => SORT_ASC, 'id' => SORT_ASC]);
     }
     /**
      * {@inheritdoc}
@@ -257,16 +258,16 @@ class Peraturan extends \yii\db\ActiveRecord
             if (!empty($catatan)) {
 
                 if ($catatan->created_by == \Yii::$app->user->identity->id) {
-                    return Html::a(strtoupper($dokumen->judul), ['view', 'id' => $dokumen->id]) . '<br>' .
-                        "<span class='label label-danger'>" . $catatan->catatan . "</span>";
+                    return Html::a(Html::encode(strtoupper($dokumen->judul)), ['view', 'id' => $dokumen->id]) . '<br>' .
+                        "<span class='label label-danger'>" . Html::encode($catatan->catatan) . "</span>";
                 } else {
-                    return Html::a(strtoupper($dokumen->judul), ['view', 'id' => $dokumen->id]) . '<br>' . "<span class='label label-success'>" . $catatan->catatan . "</span>";
+                    return Html::a(Html::encode(strtoupper($dokumen->judul)), ['view', 'id' => $dokumen->id]) . '<br>' . "<span class='label label-success'>" . Html::encode($catatan->catatan) . "</span>";
                 }
             }
 
-            return Html::a(strtoupper($dokumen->judul), ['view', 'id' => $dokumen->id]);
+            return Html::a(Html::encode(strtoupper($dokumen->judul)), ['view', 'id' => $dokumen->id]);
         } else {
-            return Html::a(strtoupper($dokumen->judul), ['view', 'id' => $dokumen->id]);
+            return Html::a(Html::encode(strtoupper($dokumen->judul)), ['view', 'id' => $dokumen->id]);
         }
         //return $jenis->name;
     }
@@ -283,11 +284,21 @@ class Peraturan extends \yii\db\ActiveRecord
         );
     }
 
-    public function getLampiran($id)
+    public function getLampiran($filename)
     {
-        if (!empty($id)) {
-            //return 'ada';
-            return Html::a($id, ['../common/dokumen/' . $id], ['target' => '_blank', 'data-pjax' => 0, 'title' => 'lihat file']);
+        if (empty($filename)) {
+            return 'Belum ada lampiran.';
         }
+        return Html::a(
+            Html::encode($filename),
+            ['/peraturan/download', 'id' => $this->id, 'file' => $filename],
+            ['target' => '_blank', 'rel' => 'noopener', 'data-pjax' => 0, 'title' => 'Lihat PDF']
+        );
+    }
+
+    public function getDataLampirans()
+    {
+        return $this->hasMany(DataLampiran::class, ['id_dokumen' => 'id'])
+            ->orderBy(['urutan' => SORT_ASC, 'id' => SORT_ASC]);
     }
 }

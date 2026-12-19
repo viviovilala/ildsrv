@@ -14,7 +14,7 @@ use yii\helpers\Html;
     width: 100% !important;
     max-width: none !important;
     margin: 0 !important;
-    padding: 52px 0 0 !important;
+    padding: 44px 0 0 !important;
     background: #21451a !important;
     color: #d6dfd1 !important;
     display: block !important;
@@ -102,14 +102,51 @@ use yii\helpers\Html;
     padding: 0 !important;
 }
 
+/* Emblems only: the PNG's wordmark (x >= 208) is dark green on a transparent
+   ground and vanishes on this footer, so the box is clipped at 208/223. */
+.jdih-footer__emblem {
+    display: block;
+    flex: 0 0 auto;
+    overflow: hidden;
+    width: 124px;
+    height: 26px;
+}
+
 .jdih-footer__logo-img {
     display: block !important;
-    width: 205px !important;
-    max-width: 100% !important;
-    height: auto !important;
-    max-height: 62px !important;
-    object-fit: contain !important;
+    width: 124px !important;
+    max-width: none !important;
+    height: 26px !important;
+    object-fit: cover !important;
     object-position: left center !important;
+}
+
+.jdih-footer__wordmark {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    margin-left: 10px;
+    padding-left: 10px;
+    border-left: 1px solid rgba(214, 223, 209, .35);
+    line-height: 1.15;
+}
+
+.jdih-footer__wordmark strong {
+    color: #F5F2E8 !important;
+    font-family: Georgia, "Times New Roman", serif !important;
+    font-size: 19px !important;
+    font-weight: 700 !important;
+    letter-spacing: .02em;
+}
+
+.jdih-footer__wordmark small {
+    margin-top: 2px;
+    color: #D4AE52 !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: 10.5px !important;
+    letter-spacing: .02em;
+    white-space: nowrap;
 }
 
 
@@ -121,7 +158,7 @@ use yii\helpers\Html;
     width: 100% !important;
     max-width: 500px !important;
 
-    margin: 0 0 18px !important;
+    margin: 0 0 12px !important;
     padding: 0 !important;
 
     color: #d6dfd1 !important;
@@ -188,7 +225,7 @@ use yii\helpers\Html;
 .jdih-footer__heading {
     display: block !important;
 
-    margin: 0 0 17px !important;
+    margin: 0 0 14px !important;
     padding: 0 !important;
 
     color: #f5cf57 !important;
@@ -334,8 +371,8 @@ use yii\helpers\Html;
 
     width: 100% !important;
 
-    margin: 38px 0 0 !important;
-    padding: 19px 0 21px !important;
+    margin: 30px 0 0 !important;
+    padding: 16px 0 18px !important;
 
     border-top:
         1px solid rgba(255, 255, 255, 0.14) !important;
@@ -364,13 +401,19 @@ use yii\helpers\Html;
    AI BUTTON
    ========================================================= */
 
+/* Floating action stack (right-bottom): back-to-top + Tanya AI FAB share a
+   vertical column so they never overlap each other or page content (req P1).
+   The accessibility widget stays on the left-bottom; all three keep clear of
+   the detail metadata panel and PDF toolbar. */
+
+/* Tanya AI FAB — compact, bottom-right, clear of the back-to-top control. */
 .jdih-ai-float {
     position: fixed !important;
 
-    right: 28px !important;
-    bottom: 22px !important;
+    right: 24px !important;
+    bottom: 74px !important;
 
-    z-index: 9999 !important;
+    z-index: 9997 !important;
 
     display: inline-flex !important;
     align-items: center !important;
@@ -378,24 +421,23 @@ use yii\helpers\Html;
 
     gap: 8px !important;
 
-    min-height: 50px !important;
+    min-height: 48px !important;
 
-    padding: 0 25px !important;
+    padding: 0 20px !important;
 
     border: 0 !important;
     border-radius: 999px !important;
 
-    background: #f5cf57 !important;
-    color: #21451a !important;
+    background: var(--jdih-gold-400, #f5cf57) !important;
+    color: var(--jdih-green-900, #21451a) !important;
 
-    font-family: Arial, Helvetica, sans-serif !important;
-    font-size: 15px !important;
+    font-family: Inter, Arial, Helvetica, sans-serif !important;
+    font-size: 14.5px !important;
     font-weight: 700 !important;
 
     text-decoration: none !important;
 
-    box-shadow:
-        0 8px 24px rgba(0, 0, 0, .15) !important;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .16) !important;
 
     transition:
         transform .2s ease,
@@ -403,12 +445,12 @@ use yii\helpers\Html;
 }
 
 .jdih-ai-float:hover {
-    color: #21451a !important;
+    color: var(--jdih-green-900, #21451a) !important;
     text-decoration: none !important;
     transform: translateY(-2px) !important;
 
     box-shadow:
-        0 12px 28px rgba(0, 0, 0, .20) !important;
+        0 12px 28px rgba(0, 0, 0, .22) !important;
 }
 
 .jdih-ai-float i {
@@ -497,10 +539,22 @@ use yii\helpers\Html;
 
     .jdih-ai-float {
         right: 16px !important;
-        bottom: 16px !important;
-        min-height: 46px !important;
-        padding: 0 18px !important;
-        font-size: 14px !important;
+        /* Clear the 44px back-to-top control above it (44 + 22 + gap). */
+        bottom: 80px !important;
+        min-height: 44px !important;
+        /* Compact icon pill: the label is dropped so the launcher covers as
+           little document content as possible at narrow widths. */
+        width: 44px !important;
+        padding: 0 !important;
+        gap: 0 !important;
+        font-size: 0 !important;
+        max-width: none !important;
+        align-self: flex-end !important;
+        justify-self: end !important;
+    }
+
+    .jdih-ai-float i {
+        font-size: 18px !important;
     }
 }
 
@@ -534,8 +588,8 @@ use yii\helpers\Html;
 
     .jdih-ai-float {
         right: 12px !important;
-        bottom: 12px !important;
-        padding: 0 16px !important;
+        bottom: 80px !important;
+        padding: 0 !important;
     }
 }
 </style>
@@ -556,13 +610,21 @@ use yii\helpers\Html;
 
                 <div class="jdih-footer__logo">
 
-                    <?= Html::img(
-                        '@web/images/upnvjt-logo-yellow.png',
-                        [
-                            'alt' => 'JDIH UPN "Veteran" Jawa Timur',
-                            'class' => 'jdih-footer__logo-img',
-                        ]
-                    ) ?>
+                    <?php /* The official PNG pairs colored emblems with a dark-green
+                             wordmark that disappears on the forest-green footer.
+                             Show the emblems unchanged (clipped at their right edge,
+                             x=208 of 223) and set the wordmark as ivory text. */ ?>
+                    <span class="jdih-footer__emblem" aria-hidden="true">
+                        <?= Html::img(
+                            '@web/images/upnvjt-logo-yellow.png',
+                            ['class' => 'jdih-footer__logo-img', 'alt' => '']
+                        ) ?>
+                    </span>
+                    <span class="jdih-footer__wordmark">
+                        <strong>JDIH</strong>
+                        <small>UPN Veteran Jawa Timur</small>
+                    </span>
+                    <span class="visually-hidden">JDIH UPN "Veteran" Jawa Timur</span>
 
                 </div>
 
@@ -767,6 +829,20 @@ use yii\helpers\Html;
      TANYA AI JDIH
 ========================================================= -->
 
+<?php
+// Hide the floating Tanya AI widget on the AI page itself to avoid a
+// duplicate self-referential control (requirement 19.13).
+// NOTE: the public Tanya AI page is served by the `ai` module/controller
+// (`ai/index`), reachable via the /site/tanya-ai URL alias.
+$__ctrl = Yii::$app->controller;
+// Also hide it on the document detail page: it is a fixed bottom-right FAB
+// (z-index 1020) that sits on top of the "Lihat Ringkasan" link in the
+// Informasi Detail sidebar while scrolling. That page already has its own
+// "Lihat Ringkasan AI" action in the hero, so the floating control is redundant.
+$onAiPage = ($__ctrl->id === 'ai')
+    || ($__ctrl->id === 'site' && $__ctrl->action->id === 'tanya-ai')
+    || ($__ctrl->id === 'dokumen' && $__ctrl->action->id === 'view');
+if (!$onAiPage): ?>
 <?= Html::a(
     '<i class="bi bi-stars" aria-hidden="true"></i> Tanya AI JDIH',
     ['/site/tanya-ai'],
@@ -775,3 +851,4 @@ use yii\helpers\Html;
         'aria-label' => 'Tanya AI JDIH',
     ]
 ) ?>
+<?php endif; ?>

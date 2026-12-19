@@ -60,10 +60,13 @@ foreach ($options as $id => $label) {
 </div>
 
 <?php
-$this->registerJsFile('https://cdn.jsdelivr.net/npm/chart.js', ['depends' => [\frontend\assets\AppAsset::class]]);
+use frontend\assets\ChartJsAsset;
+
+ChartJsAsset::register($this);
 $chartJson = Json::encode(['labels' => $chartLabels, 'data' => $chartData]);
 $this->registerJs(<<<JS
 (function () {
+    if (typeof Chart === 'undefined') { return; }
     const payload = {$chartJson};
     const el = document.getElementById('survey-distribution-chart');
     if (!el) return;
@@ -79,8 +82,8 @@ $this->registerJs(<<<JS
         },
         options: {
             responsive: true,
-            plugins: { legend: { display: false } },
-            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            legend: { display: false },
+            scales: { yAxes: [{ ticks: { beginAtZero: true, precision: 0 } }] }
         }
     });
 })();

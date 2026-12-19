@@ -11,11 +11,27 @@ $siteName = 'JDIH UPNVJT';
 
 /*
  * =========================================================
- * URL & BRAND
+ * CANONICAL & STANDARD META
  * =========================================================
+ *
+ * This layout is the single source of truth for
+ * <link rel="canonical"> and the default description.
+ * daxslab\taggedview would otherwise append a second
+ * canonical (from request->absoluteUrl) plus its own
+ * OG/Twitter tags, so its automatic tags are disabled here.
  */
 
-$canonicalUrl = Url::canonical();
+if (property_exists($this, 'registerStandardTags')) {
+    $this->registerStandardTags = false;
+}
+if (property_exists($this, 'registerOpenGraphTags')) {
+    $this->registerOpenGraphTags = false;
+}
+if (property_exists($this, 'registerTwitterCardTags')) {
+    $this->registerTwitterCardTags = false;
+}
+
+$canonicalUrl = $this->params['canonical'] ?? Url::canonical();
 
 $brandLogo = Url::to(
     '@web/images/upnvjt-logo-yellow.png'
@@ -32,21 +48,21 @@ $splashBackground = Url::to(
  * =========================================================
  */
 
-if (empty($this->params['description'])) {
+$hasDescription = false;
+foreach ($this->metaTags as $tag) {
+    if (isset($tag['name']) && strcasecmp($tag['name'], 'description') === 0) {
+        $hasDescription = true;
+        break;
+    }
+}
 
+if (!$hasDescription) {
     $this->registerMetaTag([
         'name' => 'description',
-        'content' =>
-            'Jaringan Dokumentasi dan Informasi Hukum UPN Veteran Jawa Timur. Portal informasi hukum, peraturan, monografi, putusan, artikel, dan berita hukum.'
-    ]);
-
-} else {
-
-    $this->registerMetaTag([
-        'name' => 'description',
-        'content' => $this->params['description']
-    ]);
-
+        'content' => !empty($this->params['description'])
+            ? $this->params['description']
+            : 'Jaringan Dokumentasi dan Informasi Hukum UPN Veteran Jawa Timur. Portal informasi hukum, peraturan, monografi, putusan, artikel, dan berita hukum.',
+    ], 'description');
 }
 
 ?>
@@ -123,31 +139,8 @@ if (empty($this->params['description'])) {
          GOOGLE FONT
     ====================================================== -->
 
-    <link
-        rel="preconnect"
-        href="https://fonts.googleapis.com"
-    >
+    <?php /* Inter is self-hosted via AppAsset (css/fonts-inter.css); no Google Fonts request. */ ?>
 
-    <link
-        rel="preconnect"
-        href="https://fonts.gstatic.com"
-        crossorigin
-    >
-
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-        rel="stylesheet"
-    >
-
-
-    <!-- =====================================================
-         FOOTER CSS
-    ====================================================== -->
-
-    <link
-        rel="stylesheet"
-        href="<?= Url::to('@web/css/footer.css') ?>?v=20260827"
-    >
 
 </head>
 
@@ -227,7 +220,7 @@ if (empty($this->params['description'])) {
 
             <?= Html::a(
                 'Produk Hukum',
-                ['/dokumen/peraturan'],
+                ['/dokumen/index'],
                 [
                     'class' =>
                         Yii::$app->controller->id === 'dokumen'
@@ -264,21 +257,6 @@ if (empty($this->params['description'])) {
                 ]
             ) ?>
 
-
-            <?= Html::a(
-                'Tentang',
-                ['/site/about'],
-                [
-                    'class' =>
-                        (
-                            Yii::$app->controller->id === 'site'
-                            &&
-                            Yii::$app->controller->action->id === 'about'
-                        )
-                            ? 'active'
-                            : ''
-                ]
-            ) ?>
 
         </nav>
 

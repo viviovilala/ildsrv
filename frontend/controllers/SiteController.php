@@ -265,14 +265,21 @@ class SiteController extends Controller
         }
     }
 
+    /**
+     * Public "Tentang" page has been retired from navigation. Keep the route
+     * so old links do not 404, and redirect to the Information page.
+     */
     public function actionAbout()
     {
-        return $this->render('about');
+        return $this->redirect(['/site/kontak'], 301);
     }
 
     public function actionTanyaAi()
     {
-        return $this->render('tanya-ai');
+        // The legacy /site/tanya-ai route only rendered the template. The
+        // working assistant lives at /tanya-ai (AiController::actionIndex), so
+        // keep old links alive with a permanent redirect to the real page.
+        return $this->redirect(['/ai/index'], 301);
     }
 
     public function actionKontak()

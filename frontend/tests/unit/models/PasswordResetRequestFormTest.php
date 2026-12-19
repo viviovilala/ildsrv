@@ -29,7 +29,7 @@ class PasswordResetRequestFormTest extends \Codeception\Test\Unit
     {
         $model = new PasswordResetRequestForm();
         $model->email = 'not-existing-email@example.com';
-        expect_not($model->sendEmail());
+        $this->assertFalse($model->sendEmail());
     }
 
     public function testNotSendEmailsToInactiveUser()
@@ -37,23 +37,23 @@ class PasswordResetRequestFormTest extends \Codeception\Test\Unit
         $user = $this->tester->grabFixture('user', 1);
         $model = new PasswordResetRequestForm();
         $model->email = $user['email'];
-        expect_not($model->sendEmail());
+        $this->assertFalse($model->sendEmail());
     }
 
     public function testSendEmailSuccessfully()
     {
         $userFixture = $this->tester->grabFixture('user', 0);
-        
+
         $model = new PasswordResetRequestForm();
         $model->email = $userFixture['email'];
         $user = User::findOne(['password_reset_token' => $userFixture['password_reset_token']]);
 
-        expect_that($model->sendEmail());
-        expect_that($user->password_reset_token);
+        $this->assertTrue($model->sendEmail());
+        $this->assertNotEmpty($user->password_reset_token);
 
         $emailMessage = $this->tester->grabLastSentEmail();
-        expect('valid email is sent', $emailMessage)->isInstanceOf('yii\mail\MessageInterface');
-        expect($emailMessage->getTo())->hasKey($model->email);
-        expect($emailMessage->getFrom())->hasKey(Yii::$app->params['supportEmail']);
+        $this->assertInstanceOf(\yii\mail\MessageInterface::class, $emailMessage, 'valid email is sent');
+        $this->assertArrayHasKey($model->email, $emailMessage->getTo());
+        $this->assertArrayHasKey(Yii::$app->params['supportEmail'], $emailMessage->getFrom());
     }
 }

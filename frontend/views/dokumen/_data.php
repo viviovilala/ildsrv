@@ -5,7 +5,15 @@ use yii\helpers\Html;
 
 $status = trim((string) ($model->status ?: 'Berlaku'));
 $isRevoked = stripos($status, 'cabut') !== false || stripos($status, 'tidak') !== false;
-$lampiran = DataLampiran::find()->where(['id_dokumen' => $model->id])->one();
+$lampiran = DataLampiran::find()
+    ->where(['id_dokumen' => $model->id])
+    ->andWhere(['not', ['dokumen_lampiran' => null]])
+    ->andWhere(['<>', 'dokumen_lampiran', ''])
+    // Restricted originals are not offered on the public catalogue card.
+    ->andWhere(['OR', ['akses_lampiran' => null], ['akses_lampiran' => '']])
+    ->andWhere(['OR', ['pembatasan_lampiran' => null], ['pembatasan_lampiran' => '']])
+    ->orderBy(['urutan' => SORT_ASC, 'id' => SORT_ASC])
+    ->one();
 $jenis = $model->bentuk_peraturan ?: $model->jenis_peraturan ?: 'Peraturan Rektor';
 $year = $model->tahun_terbit ?: ($model->tanggal_penetapan ? date('Y', strtotime($model->tanggal_penetapan)) : '-');
 ?>

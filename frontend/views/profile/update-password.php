@@ -64,6 +64,10 @@ use kartik\datecontrol\DateControl;
                 <?= $form->errorSummary([$model]) ?>
 
 
+                <div class="form-group">
+                    <label class="control-label" for="current_password">Password Saat Ini</label>
+                    <input type="password" id="current_password" name="current_password" class="form-control" autocomplete="current-password" required>
+                </div>
 
                 <?= $form->field($model, 'password_hash')->passwordInput(['maxlength' => true])->label('Password Baru') ?>
 

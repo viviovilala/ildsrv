@@ -5,50 +5,52 @@ namespace common\components;
 use Yii;
 use yii\web\NotFoundHttpException;
 
+/** File responses for callers which have already checked document access. */
 class SafeDownload
 {
-    private static $allowedBasePaths = [
+    private const ALLOWED_BASE_ALIASES = [
         '@common/dokumen',
         '@common/uploads',
+        '@common/uploads/rancangan',
+        '@common/uploads/masyarakat',
         '@frontend/web/uploads/dokumen',
+        '@backend/web/uploads',
     ];
 
-    private static $allowedExtensions = [
+    private const ALLOWED_EXTENSIONS = [
         'pdf', 'jpg', 'jpeg', 'png', 'gif', 'bmp', 'doc', 'docx',
         'xls', 'xlsx', 'ppt', 'pptx', 'txt', 'rtf', 'odt', 'zip',
     ];
 
-    public static function sendFile($baseAlias, $filename)
+
+    public static function sendFile($baseAlias, $filename, bool $inline = false)
     {
-        $basePath = Yii::getAlias($baseAlias);
-        $realBasePath = realpath($basePath);
-
-        if ($realBasePath === false) {
-            throw new NotFoundHttpException('Direktori tidak ditemukan.');
-        }
-
-        $filename = basename($filename);
-
-        if (empty($filename)) {
-            throw new NotFoundHttpException('Nama file tidak valid.');
-        }
-
-        $fullPath = $realBasePath . DIRECTORY_SEPARATOR . $filename;
-        $realFilePath = realpath($fullPath);
-
-        if ($realFilePath === false || !file_exists($realFilePath)) {
+        if (!in_array($baseAlias, self::ALLOWED_BASE_ALIASES, true) || !is_string($filename)) {
             throw new NotFoundHttpException('File tidak ditemukan.');
         }
+        return self::sendResolvedFile(DocumentStorage::resolveInBase($baseAlias, $filename), $inline);
+    }
 
-        if (strpos($realFilePath, $realBasePath) !== 0) {
-            throw new NotFoundHttpException('Akses file ditolak.');
+    public static function sendDocument(string $reference, bool $inline = false)
+    {
+        return self::sendResolvedFile(DocumentStorage::resolve($reference), $inline);
+    }
+
+    private static function sendResolvedFile(?string $path, bool $inline)
+    {
+        if ($path === null) {
+            throw new NotFoundHttpException('File tidak ditemukan.');
         }
-
-        $ext = strtolower(pathinfo($realFilePath, PATHINFO_EXTENSION));
-        if (!in_array($ext, self::$allowedExtensions, true)) {
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        if (!in_array($ext, self::ALLOWED_EXTENSIONS, true)) {
             throw new NotFoundHttpException('Tipe file tidak diizinkan.');
         }
-
-        return Yii::$app->response->sendFile($realFilePath);
+        $response = Yii::$app->response;
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+        $response->headers->set('Cache-Control', 'private, no-store');
+        return $response->sendFile($path, basename($path), [
+            'inline' => $inline,
+            'mimeType' => $ext === 'pdf' ? 'application/pdf' : \yii\helpers\FileHelper::getMimeType($path),
+        ]);
     }
 }

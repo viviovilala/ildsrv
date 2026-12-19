@@ -64,15 +64,35 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
     object-position:center;
 }
 
+/* Hero decorative layers: green gradient for text contrast + shaded kawung
+   batik backdrop on the right. The kawung lives on a dedicated aria-hidden
+   element (.hero-kawung) because ::before/::after are contested by other
+   stylesheets; the gradient stays on ::after. */
 .search-landing-container::after{
     content:"";
     position:absolute;
     inset:0;
     z-index:1;
+    pointer-events:none;
     background:linear-gradient(90deg,rgba(25,57,20,.88) 0%,rgba(25,57,20,.72) 43%,rgba(25,57,20,.18) 100%);
 }
 
-.search-landing-container > *:not(.search-landing-media){
+.hero-kawung{
+    position:absolute;
+    top:0;right:0;bottom:0;
+    width:48%;
+    z-index:1;
+    pointer-events:none;
+    background-image:url("/images/patterns/kawung-gold.svg");
+    background-repeat:repeat;
+    background-size:78px 78px;
+    background-position:right center;
+    opacity:.32;
+    -webkit-mask-image:linear-gradient(to left,#000 0%,rgba(0,0,0,.6) 50%,transparent 100%);
+    mask-image:linear-gradient(to left,#000 0%,rgba(0,0,0,.6) 50%,transparent 100%);
+}
+
+.search-landing-container > *:not(.search-landing-media):not(.hero-kawung){
     position:relative;
     z-index:2;
 }
@@ -480,16 +500,25 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
          ========================================================== -->
     <section class="search-landing-container">
         <picture class="search-landing-media" aria-hidden="true">
+            <!-- Responsive campus wallpaper: mobile/tablet pull smaller variants. -->
+            <source
+                media="(max-width: 767px)"
+                srcset="<?= Html::encode(Url::to('@web/images/campus/campus-rektorat-mobile.jpg')) ?>">
+            <source
+                media="(max-width: 1199px)"
+                srcset="<?= Html::encode(Url::to('@web/images/campus/campus-rektorat-tablet.jpg')) ?>">
             <img
-                src="<?= Html::encode($heroPng) ?>"
+                src="<?= Html::encode(Url::to('@web/images/campus/campus-rektorat-desktop.jpg')) ?>"
                 alt=""
                 class="search-landing-bg"
                 width="1600"
-                height="700"
+                height="683"
                 fetchpriority="high"
                 decoding="async"
             >
         </picture>
+
+        <div class="hero-kawung" aria-hidden="true"></div>
 
         <h1 class="hero-brand" data-aos="fade-up">
             Informasi <span class="hero-gold">Hukum</span>
@@ -529,7 +558,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
 
             <div class="home-collection-grid">
 
-                <a href="<?= Url::to(['dokumen/peraturan']) ?>"
+                <a href="<?= Url::to(['dokumen/index']) ?>"
                    class="home-collection-card home-collection-card--main">
                     <div>
                         <div class="collection-icon">
@@ -546,7 +575,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
                     </span>
                 </a>
 
-                <a href="<?= Url::to(['dokumen/monografi']) ?>"
+                <a href="<?= Url::to(['dokumen/index']) ?>"
                    class="home-collection-card home-collection-card--mono">
                     <div class="collection-icon"><i class="bi bi-book"></i></div>
                     <div>
@@ -555,7 +584,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
                     </div>
                 </a>
 
-                <a href="<?= Url::to(['dokumen/artikel']) ?>"
+                <a href="<?= Url::to(['dokumen/index']) ?>"
                    class="home-collection-card home-collection-card--artikel">
                     <div class="collection-icon"><i class="bi bi-journal-text"></i></div>
                     <div>
@@ -564,7 +593,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
                     </div>
                 </a>
 
-                <a href="<?= Url::to(['dokumen/putusan']) ?>"
+                <a href="<?= Url::to(['dokumen/index']) ?>"
                    class="home-collection-card home-collection-card--putusan">
                     <div class="collection-icon"><i class="bi bi-balance-scale"></i></div>
                     <div>
@@ -573,7 +602,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
                     </div>
                 </a>
 
-                <a href="<?= Url::to(['dokumen/artikel']) ?>"
+                <a href="<?= Url::to(['dokumen/index']) ?>"
                    class="home-collection-card home-collection-card--journal">
                     <div class="collection-icon"><i class="bi bi-newspaper"></i></div>
                     <div class="collection-content">
@@ -635,7 +664,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
 
             <div class="home-section-head">
                 <h2 class="home-section-title">Peraturan Terbaru</h2>
-                <a href="<?= Url::to(['dokumen/peraturan']) ?>" class="home-section-link">
+                <a href="<?= Url::to(['dokumen/index']) ?>" class="home-section-link">
                     Lihat Semua <i class="bi bi-chevron-right"></i>
                 </a>
             </div>
@@ -654,7 +683,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
                             <span class="regulation-status">BERLAKU</span>
                         </div>
                     </div>
-                    <a href="<?= Url::to(['dokumen/peraturan']) ?>" class="regulation-action">
+                    <a href="<?= Url::to(['dokumen/index']) ?>" class="regulation-action">
                         <i class="bi bi-file-earmark-pdf"></i> Download PDF
                     </a>
                 </article>
@@ -671,7 +700,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
                             <span class="regulation-status">BERLAKU</span>
                         </div>
                     </div>
-                    <a href="<?= Url::to(['dokumen/peraturan']) ?>" class="regulation-action">
+                    <a href="<?= Url::to(['dokumen/index']) ?>" class="regulation-action">
                         <i class="bi bi-file-earmark-pdf"></i> Download PDF
                     </a>
                 </article>
@@ -688,7 +717,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
                             <span class="regulation-status regulation-status--revoked">DICABUT</span>
                         </div>
                     </div>
-                    <a href="<?= Url::to(['dokumen/peraturan']) ?>" class="regulation-action">
+                    <a href="<?= Url::to(['dokumen/index']) ?>" class="regulation-action">
                         <i class="bi bi-clock-history"></i> Lihat Riwayat
                     </a>
                 </article>

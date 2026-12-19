@@ -92,21 +92,48 @@ class ProfileController extends \yii\web\Controller
     public function actionPassword($id)
     {
         $model = Member::find()->where(['id' => \Yii::$app->user->identity->id])->one();
-       
+
+        // Snapshot the STORED hash before load(), because $model->password_hash
+        // is the attribute the new plaintext is bound to. If load() runs first it
+        // overwrites password_hash with the submitted new password, and a later
+        // validatePassword($current, $model->password_hash) would then compare the
+        // current password against attacker-controlled plaintext instead of the
+        // real bcrypt hash (raising "Hash is invalid" on every attempt and
+        // breaking the change outright).
+        $currentHash = (string) $model->password_hash;
 
         if ($model->load(Yii::$app->request->post())) {
-            $model->password_hash = Yii::$app->security->generatePasswordHash($model->password_hash);
-        
-            if ($model->save()){
+            // Re-authenticate: a credential change must prove knowledge of the
+            // current password (defends a hijacked session from silently taking
+            // over the account). The plaintext arrives in a dedicated POST field,
+            // never persisted to the model.
+            $current = (string) Yii::$app->request->post('current_password', '');
+            if ($current === '' || $currentHash === '' || !Yii::$app->security->validatePassword($current, $currentHash)) {
+                $model->addError('password_hash', 'Password saat ini salah.');
+                return $this->render('update-password', ['model' => $model]);
+            }
 
+            $newPlaintext = (string) $model->password_hash;
+            $model->password_hash = Yii::$app->security->generatePasswordHash($newPlaintext);
+            // Rotate the auth key in the same save so any outstanding
+            // "remember me" cookie for this account stops validating.
+            $model->generateAuthKey();
 
-            Yii::$app->session->setFlash('success', 'Password Member berhasil diubah');
-            return $this->redirect(['profile', 'id' => $model->id]);
-        } 
-        }else {
+            if ($model->save()) {
+                // The auth key was rotated above, so any outstanding "remember
+                // me" cookie for this account (another device / stolen cookie)
+                // stops validating on its next request. The current session
+                // remains valid for this request; the member re-authenticates
+                // normally afterwards. No re-login() is issued so we do not
+                // immediately mint a fresh long-lived cookie.
+
+                Yii::$app->session->setFlash('success', 'Password Member berhasil diubah');
+                return $this->redirect(['profile', 'id' => $model->id]);
+            }
+        } else {
             return $this->render('update-password', [
                 'model' => $model,
             ]);
         }
-    }       
+    }
 }
