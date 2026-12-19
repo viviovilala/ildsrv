@@ -1,5 +1,8 @@
 param(
-    [string] $Repository = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
+    [string] $Repository = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path,
+    # Optional vendor directory with the Composer development dependencies
+    # (used when the checked-out tree only has a production install).
+    [string] $Vendor = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -42,11 +45,15 @@ foreach ($relative in $files) {
     Copy-Item -LiteralPath $source -Destination $destination
 }
 
-$vendorSource = Join-Path $Repository 'vendor'
+$vendorSource = if ($Vendor) { $Vendor } else { Join-Path $Repository 'vendor' }
 if (-not (Test-Path (Join-Path $vendorSource 'bin/codecept'))) {
     throw 'Composer development dependencies are not installed in vendor/.'
 }
-Copy-Item -Recurse -Force $vendorSource (Join-Path $Context 'vendor')
+# Replace, don't merge: Copy-Item would nest the source inside an existing
+# directory (some repositories track files under vendor/).
+$vendorDestination = Join-Path $Context 'vendor'
+if (Test-Path $vendorDestination) { Remove-Item -LiteralPath $vendorDestination -Recurse -Force }
+Copy-Item -Recurse -Force $vendorSource $vendorDestination
 Copy-Item -Force $Dockerfile (Join-Path $Context 'Dockerfile')
 Copy-Item -Force (Join-Path $PSScriptRoot 'Dockerfile.dockerignore') `
     (Join-Path $Context 'Dockerfile.dockerignore')

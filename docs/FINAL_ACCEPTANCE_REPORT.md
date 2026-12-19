@@ -28,13 +28,43 @@ AI ternyata kosong, sehingga tidak ada PDF yang pernah dibaca.
 | IR held-out | Recall@5 1.000, MRR 0.8125, nDCG@10 0.851, abstention 3/3, p50 0,077 s | PASS |
 | Tanya AI end-to-end (BB-31) | form web: chat menjawab dengan sitasi [S1][S2][S3][S7], pencarian memberi hasil berperingkat, ringkasan dokumen 5185 mencakup 45/45 bagian | PASS |
 | BB-26 `/dokumen/index2?id=...` | 301 ke `/dokumen/index?DokumenSearch[bentuk_peraturan]=...` | PASS |
-| Blackbox HTTP | 95 PASS, 0 FAIL, 1 NOT RUN (BB-32, tidak bisa dibuat selama layanan AI hidup) | PASS |
-| Suite Codeception terisolasi | 105 tes, 397 assertion, 0 gagal, 10 skip (dijalankan ulang setelah perubahan) | PASS |
+| Blackbox HTTP | 95 PASS, 0 FAIL, 1 NOT RUN (BB-32) - BB-32 lalu diverifikasi di bawah | PASS |
+| Suite Codeception terisolasi | **110 tes, 468 assertion, 0 gagal, 0 skip** (10 skip lama sudah diselesaikan) | PASS |
 | Skrip LXC native | `bash -n` bersih; vhost kini menolak lampiran statis dan trik path-info, `deploy.sh` mengisi file bootstrap yang belum ada lewat `php init`, `pre-deploy.sh` menolak nama host Docker | PASS (sintaks/uji lokal) |
 | Deployment LXC sungguhan | hanya bisa dijalankan operator di LXC Console | NOT RUN |
-| BB-32 (state AI tidak tersedia) | layanan AI hidup dan dipakai bersama, tidak boleh dihentikan | NOT RUN |
-| Pengiriman ke GitHub | identitas repo tujuan belum terbukti | BLOCKED |
+| BB-32 (state AI tidak tersedia) | **PASS** - disimulasikan terisolasi (endpoint AI mati/stub, Ollama palsu); layanan AI hidup tidak disentuh | PASS |
+| Pengiriman ke GitHub | sedang dieksekusi ke `https://github.com/viviovilala/ildsrv.git` (branch rilis, PR, tanpa auto-merge) | PROSES |
 | Uji TLS/HTTPS | terminasi TLS urusan host deployment | NOT RUN |
+
+## Pembaruan 2026-12-20 (lanjutan): 10 skip diselesaikan, BB-32 diverifikasi
+
+- **10 tes yang sebelumnya di-skip**: semuanya berasal dari
+  `backend/tests/unit/controllers/PeraturanWorkflowTest.php`, yang hanya
+  memakai dump produksi `DATABASE/ildis_v4.sql` untuk menurunkan skema tabel
+  (bukan datanya). Kini diganti fixture metadata ternormalisasi
+  (`backend/tests/_data/workflow_schema.php`: hanya nama kolom dan
+  nullability dari information_schema, tanpa baris, tanpa tipe data, tanpa
+  detail koneksi). Kesepuluh tes benar-benar berjalan; dua bug kecil di
+  harness tes sendiri ikut diperbaiki (session double kurang `open()`/`close()`,
+  dan pembacaan stream response tanpa rewind). Hasil suite penuh:
+  `OK (110 tests, 468 assertions)`, 0 skip.
+- **BB-32** (Tanya AI saat layanan AI tidak tersedia) diverifikasi tanpa
+  menyentuh layanan bersama:
+  - Tingkat aplikasi: `frontend/tests/functional/TanyaAiUnavailableCest.php`
+    dijalankan di stack terisolasi yang memang tidak punya layanan AI;
+    `OK (5 tests, 17 assertions)`. Halaman tetap 200, form tetap tampil,
+    tidak ada stack trace/exception/nama konfigurasi yang bocor, dan
+    dokumen non-publik tetap 404.
+  - Tingkat layanan AI: probe di dalam image layanan AI dengan
+    `OLLAMA_BASE_URL` di-override hanya untuk proses itu (layanan berjalan
+    tidak disentuh). Endpoint mati -> `embedding_failed` / `chat_failed`;
+    upstream menggantung -> `chat_timeout`; respons bukan JSON / kosong /
+    bentuk salah -> error aman (`embedding_failed`,
+    `embedding_count_mismatch`) atau jawaban `insufficient_evidence` dengan
+    sumber relevan; `rag.chat` -> `degraded` dengan sumber, `rag.summary` ->
+    `degraded`. `/health` layanan hidup tetap `ok qwen3:8b` sesudahnya.
+- **Screenshot dokumen terbatas**: `screenshots/after/detail-pdf-5181.png`
+  dihapus dari rilis karena menampilkan pratinjau dokumen terbatas 5181.
 
 ## Ringkasan putaran sebelumnya (2026-12-19)
 
@@ -100,40 +130,44 @@ AI ternyata kosong, sehingga tidak ada PDF yang pernah dibaca.
   disembunyikan di luar layar saat tertutup (`docs/UI_ACCEPTANCE.md`).
 - **Blackbox**: `docs/BLACKBOX_TEST_REPORT.md` dan
   `docs/BLACKBOX_TEST_CASES.csv`.
-- **Tes terisolasi**: `105 tests, 397 assertions, 10 skipped`, exit code 0.
+- **Tes terisolasi**: `OK (110 tests, 468 assertions)`, exit code 0, 0 skip.
 
 ## Yang belum bisa dibuktikan (jujur)
 
 | Item | Status | Alasan |
 |---|---|---|
 | Deployment di LXC sungguhan | NOT RUN | Skrip hanya bisa dijalankan operator di LXC Console; di mesin ini hanya diuji sintaks (`bash -n`) dan perilaku read-only. |
-| Push ke GitHub | BLOCKED | Tidak ada remote terkonfigurasi dan riwayat lokal tidak berbagi sejarah dengan kandidat remote mana pun; identitas repo tujuan belum dapat dibuktikan. |
-| Tanya AI menjawab pertanyaan | PASS (2026-12-20) | Sudah diverifikasi lewat form web setelah Ollama berjalan; lihat bagian pembaruan. |
 | Uji TLS/HTTPS | NOT RUN | Terminasi TLS adalah urusan host deployment LXC, tidak diuji di sini. |
-| BB-32 state AI tidak tersedia | NOT RUN | Layanan AI hidup dan dipakai bersama; menghentikannya untuk memicu state error tidak boleh dilakukan. |
+| Merge ke `main` di GitHub | tidak dilakukan | Hanya branch rilis + PR yang diotorisasi; merge menunggu review operator. |
 
-## Strategi rilis ke GitHub (disiapkan, belum dieksekusi)
+> Catatan: baris GitHub dan BB-32 pada tabel lama di atas sudah tidak berlaku;
+> keduanya diperbarui di bagian ini.
 
-Pengiriman masih BLOCKED karena identitas repo tujuan belum terbukti. Bila
-operator sudah memastikan remote tujuan, langkah yang aman:
+## Strategi rilis ke GitHub (sedang dieksekusi)
 
-1. `git remote add release <URL>` lalu `git fetch release` dan verifikasi
-   commit tip yang diharapkan bersama operator.
-2. Buat branch dari tip remote yang terverifikasi, bukan dari sejarah lokal
-   yang tidak berbagi commit:
-   `git checkout -b release/jdih-final-acceptance release/<branch>`.
-3. Terapkan perubahan yang sudah direview sebagai diff (`git diff` yang
-   disimpan lalu `git apply`), bukan merge riwayat yang tidak berhubungan.
-4. Jalankan suite dan blackbox pada hasil akhir, lalu
-   `git push release release/jdih-final-acceptance` (tanpa force).
-5. Verifikasi setelah push: `git ls-remote release` dan cocokkan hash.
-6. Merge ke main/master hanya oleh operator setelah review; tidak dilakukan
-   otomatis oleh agen.
+Repo tujuan sudah dikonfirmasi operator: `https://github.com/viviovilala/ildsrv.git`
+(owner `viviovilala`, base branch `main`). Karena riwayat lokal tidak berbagi
+commit dengan `origin/main`, integrasi dilakukan sebagai diff yang direview di
+atas tip remote yang terverifikasi:
+
+1. `git remote add origin <URL>` lalu `git fetch origin`; tip `origin/main`
+   dicatat dan diberi branch pengaman.
+2. Branch integrasi dibuat dari tip remote terverifikasi, bukan dari sejarah
+   lokal yang tidak berhubungan: `release/jdih-final-acceptance`.
+3. Perubahan yang sudah direview diterapkan sebagai diff (`git apply --3way`),
+   bukan merge riwayat yang tidak berhubungan.
+4. Suite terisolasi dan pemeriksaan tree rilis dijalankan pada hasil akhir.
+5. `git push origin release/jdih-final-acceptance` (tanpa force), lalu hash
+   remote diverifikasi dengan `git ls-remote`.
+6. Pull request ke `main` dibuat untuk review; **merge tidak dilakukan
+   otomatis** dan menunggu operator.
+
 
 ## Catatan
 
-- 10 tes yang di-skip membutuhkan dump `DATABASE/ildis_v4.sql` yang sengaja
-  tidak disertakan; ini disengaja, bukan kegagalan.
+- 10 tes yang dulu di-skip sudah diselesaikan: ketergantungan pada dump
+  `DATABASE/ildis_v4.sql` diganti fixture skema ternormalisasi, sehingga
+  suite penuh kini `OK (110 tests, 468 assertions)` tanpa skip.
 - Docker Desktop di host sempat gagal karena disk penuh; hanya artefak
   sementara milik sesi ini yang dihapus, bukan database, volume, atau dokumen.
 - `.env` tidak pernah diubah dan tidak pernah dicetak; skrip hanya

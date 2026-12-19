@@ -30,6 +30,6 @@ BB-28,Restricted docs,preview?id=5181,404 and no PDF bytes,PASS,blackbox-test.sh
 BB-29,Restricted docs,preview?id=5182,404 and no PDF bytes,PASS,blackbox-test.sh
 BB-30,Restricted docs,preview?id=5183,404 and no PDF bytes,PASS,blackbox-test.sh
 BB-31,Tanya AI,Ask a question end-to-end,grounded answer,PASS,live web form: chat answer grounded with [S1][S2][S3][S7] citations; search and summary also verified
-BB-32,Tanya AI,Unavailable state when backend is down,readable unavailable message,NOT RUN,AI service is up; stopping it would affect the shared host
+BB-32,Tanya AI,Unavailable state when backend is down,readable unavailable message,PASS,"Isolated simulation 2026-12-20: TanyaAiUnavailableCest in AI-less stack (5 tests, 17 assertions) + AI service probes (dead/hanging/malformed upstream); shared service untouched"
 BB-33,Tanya AI,Page renders the input form,form or textarea present,PASS,blackbox-test.sh
 BB-34,Restricted docs,preview?id=5180 (public control),200,PASS,blackbox-test.sh

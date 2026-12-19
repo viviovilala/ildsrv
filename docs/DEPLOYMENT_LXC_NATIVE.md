@@ -33,6 +33,7 @@ sedangkan `scripts/lxc/deploy.sh` menulis vhost Apache sendiri.
 | `install-dependencies.sh` | **mengubah sistem** | `apt install` paket native (idempoten) |
 | `setup-ai-service.sh` | **mengubah sistem** | venv AI + unit `jdih-ai.service` |
 | `pre-deploy.sh` | read-only | Pra-cek sebelum deploy (`.env`, URL AI lokal, DB) |
+| `preflight-db.sh` | read-only | Cek kompatibilitas migrasi/DB (hanya metadata, tanpa dump/restore) |
 | `deploy.sh` | **mengubah sistem** | Composer, vhost Apache, migrasi, reload |
 | `healthcheck.sh` | read-only | Status layanan, endpoint HTTP, DB, AI |
 | `blackbox-test.sh` | read-only | Uji perilaku publik via HTTP |
@@ -94,6 +95,9 @@ sudo bash scripts/lxc/install-dependencies.sh --yes
 
 ```bash
 bash scripts/lxc/pre-deploy.sh
+
+# Read-only migration/DB compatibility check (metadata only).
+bash scripts/lxc/preflight-db.sh
 
 sudo bash scripts/lxc/deploy.sh --yes --hostname jdih.upnvjt.ac.id
 ```

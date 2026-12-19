@@ -25,12 +25,6 @@ class PeraturanWorkflowTest extends Unit
 
     protected function _before()
     {
-        $dumpFile = dirname(__DIR__, 4) . '/DATABASE/ildis_v4.sql';
-        if (!is_file($dumpFile)) {
-            $this->markTestSkipped(
-                'Requires the local DATABASE/ildis_v4.sql dump, which is intentionally excluded from the isolated test context.'
-            );
-        }
         $this->previousApp = Yii::$app;
         $this->commonAlias = Yii::getAlias('@common/dokumen');
         $this->directory = sys_get_temp_dir() . '/ildis-peraturan-' . bin2hex(random_bytes(8));
@@ -50,20 +44,22 @@ class PeraturanWorkflowTest extends Unit
         Yii::$app->db->open();
         Yii::$app->db->pdo->sqliteCreateFunction('NOW', static function () { return date('Y-m-d H:i:s'); });
         Yii::$app->user->setIdentity(new PeraturanTestIdentity());
-        $dump = file_get_contents(dirname(__DIR__, 4) . '/DATABASE/ildis_v4.sql');
-        foreach (['document', 'data_lampiran', 'document_type', 'log_pustakawan', 'data_pengarang', 'jenis_pengarang', 'tipe_pengarang'] as $table) {
-            preg_match('/CREATE TABLE public\.' . $table . ' \((.*?)\n\);/s', $dump, $match);
+        // Sanitized schema metadata (no rows) - see backend/tests/_data/workflow_schema.php.
+        $schema = require dirname(__DIR__, 2) . '/_data/workflow_schema.php';
+        foreach ($schema as $entry) {
+            [$table, $columnList] = explode(':', $entry, 2);
             $columns = [];
-            foreach (explode("\n", trim($match[1])) as $line) {
-                preg_match('/^\s*(\w+)/', $line, $column);
-                if ($column[1] === 'id') {
+            foreach (explode(',', $columnList) as $column) {
+                $notNull = substr($column, -1) === '!';
+                $name = rtrim($column, '!?');
+                if ($name === 'id') {
                     $columns[] = '"id" INTEGER PRIMARY KEY AUTOINCREMENT';
                 } else {
-                    $definition = '"' . $column[1] . '" TEXT';
-                    if (strpos($line, 'NOT NULL') !== false) {
+                    $definition = '"' . $name . '" TEXT';
+                    if ($notNull) {
                         $definition .= ' NOT NULL';
                     }
-                    if ($column[1] === 'is_publish') {
+                    if ($name === 'is_publish') {
                         $definition .= ' DEFAULT 0';
                     }
                     $columns[] = $definition;
@@ -210,10 +206,14 @@ class PeraturanWorkflowTest extends Unit
         $first = $this->seedAttachment($documentId, 'first.pdf');
         $second = $this->seedAttachment($documentId, 'second.pdf');
         foreach ([$first => 'first.pdf', $second => 'second.pdf'] as $id => $filename) {
+            // Each real request gets a fresh Response; reset the shared one between iterations.
+            Yii::$app->response->headers->removeAll();
             $response = $this->controller->actionDownload($documentId, null, $id);
             $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
             $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
             $this->assertStringContainsString($filename, $response->headers->get('Content-Disposition'));
+            // sendStreamAsFile leaves the handle at EOF after measuring; rewind to the range start.
+            fseek($response->stream[0], $response->stream[1]);
             $this->assertSame(file_get_contents($this->directory . '/dokumen/' . $filename), stream_get_contents($response->stream[0]));
             fclose($response->stream[0]);
             $response->stream = null;
@@ -298,6 +298,16 @@ class PeraturanTestController extends PeraturanController
 class PeraturanTestSession extends Component
 {
     private $flashes = [];
+
+    public function open()
+    {
+        return true;
+    }
+
+    public function close()
+    {
+        return true;
+    }
 
     public function setFlash($key, $value = true, $removeAfterAccess = true)
     {

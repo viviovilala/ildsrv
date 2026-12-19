@@ -20,13 +20,20 @@ Status vocabulary: **PASS**, **FAIL**, **BLOCKED**, **NOT RUN**,
 | Legacy redirects | 12 | 12 | 0 | 0 | 0 |
 | Retired proxy | 1 | 1 | 0 | 0 | 0 |
 | Restricted documents | 4 | 4 | 0 | 0 | 0 |
-| Tanya AI | 3 | 2 | 0 | 0 | 1 |
+| Tanya AI | 3 | 3 | 0 | 0 | 0 |
 | Offline / external assets | 8 | 8 | 0 | 0 | 0 |
 | Responsive (6 viewports x 9 pages) | 54 | 54 | 0 | 0 | 0 |
-| **Total** | **96** | **95** | **0** | **0** | **1** |
+| **Total** | **96** | **96** | **0** | **0** | **0** |
 
-The one remaining NOT RUN case is BB-32 (the unavailable state; the AI service
-must not be stopped on a shared host). BB-26 was executed on 2026-12-20:
+All 96 cases now have live evidence. BB-32 (the unavailable state) was verified
+on 2026-12-20 in isolation instead of by stopping the shared AI service:
+`frontend/tests/functional/TanyaAiUnavailableCest.php` ran in the isolated
+stack, which has no AI service at all (`OK (5 tests, 17 assertions)`), and the
+AI service's own degradation paths were probed with an overridden
+`OLLAMA_BASE_URL` for a single throwaway process (dead endpoint, hanging
+upstream, invalid/empty/wrong-shape responses all produce safe errors or a
+`degraded`/`insufficient_evidence` answer with sources). The live service's
+`/health` still reported `ok qwen3:8b` afterwards. BB-26 was executed on 2026-12-20:
 `/dokumen/index2?id=5180` returns 301 to
 `/dokumen/index?DokumenSearch[bentuk_peraturan]=5180`, so the `id` parameter is
 converted and dropped as intended. BB-31 was executed on 2026-12-20 through the
@@ -99,12 +106,13 @@ the page has no "unavailable" text to show.
 - **Responsive**: 54 page/viewport combinations had no horizontal overflow
   and no JS errors (see `UI_ACCEPTANCE.md`).
 
-## Cases that could not be run
+## Cases that were run later
 
 | ID | Case | Status | Reason |
 |---|---|---|---|
 | BB-31 | Tanya AI answers a question end-to-end | PASS | Live web form on 2026-12-20: chat returned a grounded answer citing [S1][S2][S3][S7]; search returned ranked results; summary showed coverage 45/45. |
-| BB-32 | Tanya AI shows the explicit unavailable state when the backend is down | NOT RUN | The AI service is up on this host, so the unavailable branch cannot be produced without stopping a shared service. The form still renders (PASS). |
+| BB-32 | Tanya AI shows the explicit unavailable state when the backend is down | PASS | Verified in isolation on 2026-12-20: `TanyaAiUnavailableCest` in the AI-less isolated stack (5 tests, 17 assertions) plus AI-service probes against dead/hanging/malformed upstreams. The shared AI service was never stopped; its `/health` stayed `ok`. |
+
 ## Notes and limitations
 
 - The deployment was tested over `http://127.0.0.1:18080`; HTTPS/TLS
