@@ -54,6 +54,19 @@ Sumber `UPN JATIM` → 8 · PDF "Tersedia" → 10 · "Metadata Saja" → 1,253 �
 | F6 | BB-26 and BB-31 blackbox cases | Done; `/dokumen/index2?id=5180` ? 301 with the filter conversion, Tanya AI search and summary verified through the web form | `docs/BLACKBOX_TEST_REPORT.md` |
 | F7 | LXC deploy script hardening | Done; missing bootstrap files generated via `php init --env=Production --overwrite=n` (never overwrites existing config), static annex downloads and `.php` path-info denied, `DB_HOST` Docker names rejected | `scripts/lxc/`, `docs/DEPLOYMENT_LXC_NATIVE.md` |
 
+## Final release session (2026-12-20, release branch)
+
+| # | Item | Outcome | Evidence |
+|---|---|---|---|
+| R1 | Isolated Codeception suite on the release tree | Done; 110 tests, 468 assertions, 0 failures, 0 skips (run in the isolated test stack, not against the live DB) | `testing/run-tests.ps1` |
+| R2 | `composer validate` | Done; `composer.json`/lock valid | `composer validate --no-check-publish` |
+| R3 | Black-box HTTP suite against the running app | Done; 28 checks PASS (public pages, canonical/description metadata, permanent legacy redirects, retired proxy 404, restricted annexes 404 without PDF bytes, public control 5180 -> 200) | `scripts/lxc/blackbox-test.sh --url http://localhost:18080/` |
+| R4 | Real AI behaviour | Done; chat abstention `insufficient_evidence`, grounded native chat (2 sources), metadata-only and full summary (`45/45`, grounded), recommendation 5 results | `scripts/ai/ai_behaviour_check.py` against `ildis-prod-ai-service` |
+| R5 | IR mode comparison (lexical / semantic / hybrid) | Done; hybrid R@5 0.917, MRR 0.875, nDCG@10 0.886; semantic R@5 0.750; lexical R@5 0.333 | `scripts/ai/ir_eval_modes.py` in-container |
+| R6 | Held-out IR re-run | Done; Recall@5 1.000, MRR 0.8125, nDCG@10 0.851, abstention 3/3 | `scripts/ai/ir_eval_heldout.py` |
+| R7 | SIRIDUM public projection (read-only) | Verified; `public.jdih_public_document_ids` = 1,263; 5,175 of 5,187 document rows carry `siridum_id`. Live source-DB connection is not testable here (operator-side credentials/network). | `psql` read-only on `ildis-prod-postgres` |
+| R8 | `scripts/lxc/finalize.sh` | Done; staged, resumable runner (`plan`/`run`/`verify`/`rollback`) with checkpoints, private backup + DB dump, restore drill, conflict and approval gates, activation, verify and idempotent rollback. Behaviour-tested in a throwaway Linux container: 40 checks, 0 failures. | `docs/LXC_FINAL.md` |
+
 ## Practically complete (verified)
 - RAG evaluation (groundedness + abstention + summary): `docs/RAG_EVALUATION.md`.
 - OCR capability (`tesseract ind+eng`), chunk/embedding inventory (1,403 chunks, 1,263 docs, 768-d),

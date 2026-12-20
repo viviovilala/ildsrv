@@ -48,6 +48,25 @@ Components verified in the same run: pgvector 0.8.5 with
 `idx_jdih_ai_chunks_embedding` (HNSW, `vector_cosine_ops`); lexical FTS
 `ts_rank_cd`; semantic cosine `<=>`; RRF fusion (`_rrf`, k=60, weights 1.0/1.0).
 
+### 2026-12-20 mode comparison (lexical vs semantic vs hybrid)
+
+Same corpus, the 14-query mode set of `scripts/ai/ir_eval_modes.py` (12
+answerable, 2 unanswerable controls), run in-container against the live
+service:
+
+| Method | Recall@5 | Recall@10 | P@5 | MRR | nDCG@10 | p50 (s) | p95 (s) |
+|---|---|---|---|---|---|---|---|
+| Lexical (FTS `ts_rank_cd`) | 0.333 | 0.333 | 0.067 | 0.292 | 0.303 | 0.004 | 0.013 |
+| Semantic (pgvector cosine) | 0.750 | 0.750 | 0.150 | 0.563 | 0.610 | 0.066 | 0.138 |
+| **Hybrid (production `retrieval.hybrid()`)** | **0.917** | **0.917** | **0.183** | **0.875** | **0.886** | 0.072 | 0.102 |
+
+Hybrid beats both single modes on every ranking metric, which supports keeping
+the RRF fusion. The one answerable miss is 5183 ("halal bi halal"), the same
+index-coverage limitation already recorded below; 5184 is recovered only by
+semantic and hybrid. Both unanswerable controls return no results in hybrid.
+This is a separate query set from the held-out table above, so the rows are
+not directly comparable to it.
+
 ## Code fixes applied and re-tested (real changes to `ai-service/app/retrieval.py`)
 1. `exact_candidates()` previously ILIKE-matched only the WHOLE query; a parsed regulation
    number never boosted the right document. Added a `_NUMBER` regex path so "nomor 53 tahun

@@ -34,6 +34,7 @@ sedangkan `scripts/lxc/deploy.sh` menulis vhost Apache sendiri.
 | `setup-ai-service.sh` | **mengubah sistem** | venv AI + unit `jdih-ai.service` |
 | `pre-deploy.sh` | read-only | Pra-cek sebelum deploy (`.env`, URL AI lokal, DB) |
 | `preflight-db.sh` | read-only | Cek kompatibilitas migrasi/DB (hanya metadata, tanpa dump/restore) |
+| `finalize.sh` | **mengubah sistem** | Finalisasi rilis bertahap & dapat dilanjutkan: `plan`/`run`/`verify`/`rollback` (lihat `docs/LXC_FINAL.md`) |
 | `deploy.sh` | **mengubah sistem** | Composer, vhost Apache, migrasi, reload |
 | `healthcheck.sh` | read-only | Status layanan, endpoint HTTP, DB, AI |
 | `blackbox-test.sh` | read-only | Uji perilaku publik via HTTP |
