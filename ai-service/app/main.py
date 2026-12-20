@@ -1,4 +1,6 @@
 """JDIH UPNVJT legal AI service: real hybrid IR (FTS + pgvector + RRF) + Ollama RAG."""
+import hmac
+import os
 import threading
 import time
 import uuid
@@ -51,7 +53,15 @@ async def lifespan(app: FastAPI):
     yield
 
 
-app = FastAPI(title="JDIH UPNVJT Legal AI", version="1.0.0", lifespan=lifespan)
+_docs_enabled = os.getenv("JDIH_AI_DOCS", "").strip().lower() in ("1", "true", "yes")
+app = FastAPI(
+    title="JDIH UPNVJT Legal AI",
+    version="1.0.0",
+    lifespan=lifespan,
+    docs_url="/docs" if _docs_enabled else None,
+    redoc_url="/redoc" if _docs_enabled else None,
+    openapi_url="/openapi.json" if _docs_enabled else None,
+)
 
 
 class Filters(BaseModel):
@@ -174,9 +184,7 @@ def index_status():
 
 
 def _require_admin(token: str | None):
-    # Fail closed: when no admin token is configured (default is empty), every
-    # request must be rejected. The previous guard only rejected when a token was
-    # set AND mismatched, which left /ocr and /index/rebuild open on any
-    # deployment that omitted JDIH_AI_ADMIN_TOKEN (the compose default).
-    if not settings.admin_token or token != settings.admin_token:
+    # Fail closed with constant-time comparison: when no admin token is configured
+    # (default is empty), every request must be rejected.
+    if not settings.admin_token or not token or not hmac.compare_digest(token, settings.admin_token):
         raise HTTPException(403, "forbidden")

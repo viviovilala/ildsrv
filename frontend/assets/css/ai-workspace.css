@@ -745,6 +745,69 @@
 }
 
 /* --------------------------------------------------------------------------
+   Assistant identity (YUPI) + in-flight skeleton
+   The avatar is decorative (alt=""), the name is the accessible text.
+   If the image fails the initials fallback (bi-stars) is shown instead.
+   -------------------------------------------------------------------------- */
+
+.jdih-ai .ai-assistant {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 12px;
+}
+
+.jdih-ai .ai-assistant__avatar {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--ws-soft);
+    color: var(--ws-green);
+    overflow: hidden;
+}
+
+.jdih-ai .ai-assistant__avatar img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+}
+
+.jdih-ai .ai-assistant__avatar i { display: none; }
+
+/* Fallback when the mascot image fails to load. */
+.jdih-ai .ai-assistant__avatar.is-fallback img { display: none; }
+.jdih-ai .ai-assistant__avatar.is-fallback i { display: inline-block; }
+
+.jdih-ai .ai-assistant__name {
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--ws-green-dark);
+}
+
+/* The skeleton only animates while a real request is in flight. */
+.jdih-ai .jdih-skeleton-host {
+    margin: 0 0 8px;
+}
+
+.jdih-ai .jdih-skeleton-host[aria-busy="false"] {
+    display: none;
+}
+
+.jdih-ai .jdih-skeleton-ai {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--ws-border);
+    border-radius: 9px;
+    background: #fff;
+}
+
+/* --------------------------------------------------------------------------
    Document context banner
    -------------------------------------------------------------------------- */
 

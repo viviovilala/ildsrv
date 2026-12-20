@@ -1,0 +1,143 @@
+/* ==========================================================================
+   JDIH UPNVJT - loading skeleton
+   Shared by frontend and backend (see JdihSkeletonAsset / BackendSkeletonAsset).
+
+   Only for content that really arrives asynchronously. Server-rendered
+   content is never hidden to show an animation. Dimensions follow the real
+   components (stat cards, chart panel, table rows) so the layout does not
+   jump when the data arrives.
+   ========================================================================== */
+
+.jdih-skeleton-host {
+    --jdih-skeleton-base: rgba(23, 75, 43, .08);
+    --jdih-skeleton-sheen: rgba(23, 75, 43, .16);
+    --jdih-skeleton-radius: 8px;
+    position: relative;
+}
+
+.jdih-skeleton-host[hidden],
+.jdih-skeleton-host[aria-busy="false"] .jdih-skeleton {
+    /* Idle state: nothing animates before a real request starts. */
+    animation: none;
+}
+
+.jdih-skeleton {
+    display: block;
+    background-color: var(--jdih-skeleton-base);
+    background-image: linear-gradient(
+        100deg,
+        transparent 30%,
+        var(--jdih-skeleton-sheen) 50%,
+        transparent 70%
+    );
+    background-size: 220% 100%;
+    background-repeat: no-repeat;
+    border-radius: var(--jdih-skeleton-radius);
+    animation: jdihSkeletonSheen 1.6s ease-in-out infinite;
+}
+
+.jdih-skeleton--line {
+    height: 12px;
+    width: 100%;
+    margin: 0 0 10px;
+}
+
+.jdih-skeleton--line.jdih-skeleton--short {
+    width: 62%;
+}
+
+.jdih-skeleton--media {
+    width: 100%;
+    height: 120px;
+    margin-bottom: 12px;
+}
+
+.jdih-skeleton--chart {
+    width: 100%;
+    height: 280px;
+    border-radius: 10px;
+}
+
+.jdih-skeleton-card {
+    display: block;
+    padding: 16px;
+    border: 1px solid rgba(23, 75, 43, .10);
+    border-radius: 10px;
+    background: #fff;
+}
+
+.jdih-skeleton-table__head,
+.jdih-skeleton-table__row {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(23, 75, 43, .08);
+}
+
+.jdih-skeleton-table__head .jdih-skeleton {
+    height: 14px;
+    margin: 0;
+}
+
+.jdih-skeleton-ai {
+    display: flex;
+    gap: 14px;
+    padding: 16px 0;
+}
+
+.jdih-skeleton-ai__avatar {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--jdih-skeleton-base);
+}
+
+.jdih-skeleton-ai__body {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* States announced to assistive technology. */
+.jdih-skeleton-host[aria-busy="true"] {
+    cursor: progress;
+}
+
+.jdih-skeleton-host[data-skeleton-state="empty"] .jdih-skeleton,
+.jdih-skeleton-host[data-skeleton-state="error"] .jdih-skeleton,
+.jdih-skeleton-host[data-skeleton-state="timeout"] .jdih-skeleton,
+.jdih-skeleton-host[data-skeleton-state="cancelled"] .jdih-skeleton,
+.jdih-skeleton-host[data-skeleton-state="success"] .jdih-skeleton {
+    display: none;
+}
+
+.jdih-skeleton__error {
+    display: none;
+    padding: 16px;
+    border: 1px solid #d9a7a1;
+    border-radius: 10px;
+    background: #fdf1ef;
+    color: #7a1f14;
+}
+
+.jdih-skeleton-host[data-skeleton-state="error"] .jdih-skeleton__error,
+.jdih-skeleton-host[data-skeleton-state="timeout"] .jdih-skeleton__error {
+    display: block;
+}
+
+.jdih-skeleton__error button {
+    margin-top: 8px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jdih-skeleton {
+        animation: none;
+    }
+}
+
+@keyframes jdihSkeletonSheen {
+    0% { background-position: 120% 0; }
+    100% { background-position: -120% 0; }
+}

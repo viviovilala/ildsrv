@@ -171,8 +171,10 @@ cat > "${VHOST}" <<EOF
         Header always set X-Content-Type-Options "nosniff"
         Header always set X-Frame-Options "SAMEORIGIN"
         Header always set Referrer-Policy "strict-origin-when-cross-origin"
-        Header always set Permissions-Policy "geolocation=(self)"
+        Header always set Permissions-Policy "geolocation=(), camera=(), microphone=()"
+        Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: https:; font-src 'self' data: https://cdn.jsdelivr.net; object-src 'none'; frame-src 'self';"
         Header always unset X-Powered-By
+        Header always unset Server
     </IfModule>
 
     LimitRequestBody 52428800

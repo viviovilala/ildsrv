@@ -1,6 +1,9 @@
 <?php
 
 use yii\helpers\Html;
+
+/** @var string $yupiAvatarUrl YUPI mascot avatar for the Tanya AI launcher. */
+$yupiAvatarUrl = $yupiAvatarUrl ?? '';
 ?>
 
 <style>
@@ -406,12 +409,14 @@ use yii\helpers\Html;
    The accessibility widget stays on the left-bottom; all three keep clear of
    the detail metadata panel and PDF toolbar. */
 
-/* Tanya AI FAB — compact, bottom-right, clear of the back-to-top control. */
+/* Tanya AI launcher: YUPI mascot + label. Desktop keeps the visible label;
+   below 700px it becomes a 44x44 circle with the accessible name
+   "Buka Tanya AI" (aria-label) and the label hidden. */
 .jdih-ai-float {
     position: fixed !important;
 
-    right: 24px !important;
-    bottom: 74px !important;
+    right: calc(24px + env(safe-area-inset-right, 0px)) !important;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
 
     z-index: 9997 !important;
 
@@ -423,7 +428,7 @@ use yii\helpers\Html;
 
     min-height: 48px !important;
 
-    padding: 0 20px !important;
+    padding: 0 18px 0 12px !important;
 
     border: 0 !important;
     border-radius: 999px !important;
@@ -442,6 +447,24 @@ use yii\helpers\Html;
     transition:
         transform .2s ease,
         box-shadow .2s ease !important;
+}
+
+.jdih-ai-float__mascot {
+    display: block;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #fff;
+    object-fit: contain;
+}
+
+/* Shown only if the mascot image fails to load (text fallback). */
+.jdih-ai-float__fallback {
+    display: none;
+}
+
+.jdih-ai-float__label {
+    white-space: nowrap;
 }
 
 .jdih-ai-float:hover {
@@ -538,19 +561,29 @@ use yii\helpers\Html;
     }
 
     .jdih-ai-float {
-        right: 16px !important;
+        right: calc(16px + env(safe-area-inset-right, 0px)) !important;
         /* Clear the 44px back-to-top control above it (44 + 22 + gap). */
-        bottom: 80px !important;
+        bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
         min-height: 44px !important;
-        /* Compact icon pill: the label is dropped so the launcher covers as
-           little document content as possible at narrow widths. */
+        /* Circle: 44x44 touch target, the label is not shown (aria-label
+           names the control for everyone). */
         width: 44px !important;
+        height: 44px !important;
         padding: 0 !important;
         gap: 0 !important;
         font-size: 0 !important;
         max-width: none !important;
         align-self: flex-end !important;
         justify-self: end !important;
+    }
+
+    .jdih-ai-float__label {
+        display: none !important;
+    }
+
+    .jdih-ai-float__mascot {
+        width: 26px;
+        height: 26px;
     }
 
     .jdih-ai-float i {
@@ -587,8 +620,8 @@ use yii\helpers\Html;
     }
 
     .jdih-ai-float {
-        right: 12px !important;
-        bottom: 80px !important;
+        right: calc(12px + env(safe-area-inset-right, 0px)) !important;
+        bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
         padding: 0 !important;
     }
 }
@@ -731,7 +764,7 @@ use yii\helpers\Html;
                     <li>
                         <?= Html::a(
                             'Peta Situs',
-                            ['/site/sitemap']
+                            ['/sitemap']
                         ) ?>
                     </li>
 
@@ -844,11 +877,15 @@ $onAiPage = ($__ctrl->id === 'ai')
     || ($__ctrl->id === 'dokumen' && $__ctrl->action->id === 'view');
 if (!$onAiPage): ?>
 <?= Html::a(
-    '<i class="bi bi-stars" aria-hidden="true"></i> Tanya AI JDIH',
+    '<img class="jdih-ai-float__mascot" src="' . Html::encode($yupiAvatarUrl) . '" alt="" width="28" height="28" decoding="async" onerror="this.style.display=\'none\'">'
+        . '<i class="bi bi-stars jdih-ai-float__fallback" aria-hidden="true"></i>'
+        . '<span class="jdih-ai-float__label">Tanya AI</span>',
     ['/site/tanya-ai'],
     [
         'class' => 'jdih-ai-float',
-        'aria-label' => 'Tanya AI JDIH',
+        // The visible label names the control on desktop; the aria-label makes
+        // the icon-only mobile circle announce the same name.
+        'aria-label' => 'Buka Tanya AI',
     ]
 ) ?>
 <?php endif; ?>

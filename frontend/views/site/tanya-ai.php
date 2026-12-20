@@ -2,6 +2,8 @@
 use yii\helpers\Html;
 use yii\helpers\Url;
 
+frontend\assets\JdihUiAsset::register($this);
+
 $this->title = 'Tanya AI JDIH';
 $q = $q ?? '';
 $id = (int) ($id ?? 0);
@@ -14,6 +16,8 @@ $status = $status ?? null;
 $meta = $meta ?? null;
 $degraded = $degraded ?? false;
 $current = $current ?? null;
+// YUPI avatar for assistant replies (same local asset as the launcher).
+$yupiAvatarUrl = Url::to('@web/frontend/assets/img/yupi/yupi-avatar-128.webp');
 
 $statusLabel = [
     'ok' => ['Terverifikasi dari sumber', 'ok'],
@@ -78,6 +82,16 @@ $submitLabel = ['search' => 'Cari Dokumen', 'chat' => 'Kirim Pertanyaan', 'summa
     <?php endif; ?>
 
     <div class="tab-content">
+      <?php // Async-state region for the real AI POST: it is hidden while idle
+            // and only animates while the form is submitting. Server-rendered
+            // answers are never hidden behind it. ?>
+      <?= \common\widgets\LoadingSkeleton::widget([
+          'variant' => 'ai',
+          'rows' => 3,
+          'label' => 'Menunggu jawaban asisten',
+          'id' => 'ai-loading-host',
+          'options' => ['data-skeleton-label' => 'Memproses pertanyaan'],
+      ]) ?>
       <!-- SEARCH -->
       <div class="tab-pane fade <?= $mode === 'search' ? 'show active' : '' ?>" id="pane-search" role="tabpanel" aria-labelledby="tab-search">
         <?= Html::beginForm(['/ai/index'], 'post', ['class' => 'ai-composer', 'data-ai-form' => '1']) ?>
@@ -194,6 +208,13 @@ $submitLabel = ['search' => 'Cari Dokumen', 'chat' => 'Kirim Pertanyaan', 'summa
                 <?php if (!empty($answer['retrieval_mode'])): ?><span class="ai-panel__meta"><?= Html::encode($answer['retrieval_mode']) ?></span><?php endif; ?>
               </div>
               <div class="ai-panel__body">
+                <div class="ai-assistant">
+                  <span class="ai-assistant__avatar" aria-hidden="true">
+                    <img src="<?= Html::encode($yupiAvatarUrl ?? '') ?>" alt="" width="32" height="32" decoding="async" onerror="this.parentNode.classList.add('is-fallback')">
+                    <i class="bi bi-stars"></i>
+                  </span>
+                  <span class="ai-assistant__name">YUPI ┬À Asisten JDIH</span>
+                </div>
                 <div class="ai-answer"><?= $cite((string) ($answer['answer'] ?? ''), $sources) ?></div>
                 <?php if (!empty($answer['request_id'])): ?><p class="ai-panel__meta mt-3 mb-0">ID permintaan: <code><?= Html::encode($answer['request_id']) ?></code></p><?php endif; ?>
               </div>
@@ -272,6 +293,13 @@ $submitLabel = ['search' => 'Cari Dokumen', 'chat' => 'Kirim Pertanyaan', 'summa
                 <?php if (!empty($summary['coverage'])): ?><span class="ai-panel__meta">cakupan <?= Html::encode($summary['coverage']) ?></span><?php endif; ?>
               </div>
               <div class="ai-panel__body">
+                <div class="ai-assistant">
+                  <span class="ai-assistant__avatar" aria-hidden="true">
+                    <img src="<?= Html::encode($yupiAvatarUrl ?? '') ?>" alt="" width="32" height="32" decoding="async" onerror="this.parentNode.classList.add('is-fallback')">
+                    <i class="bi bi-stars"></i>
+                  </span>
+                  <span class="ai-assistant__name">YUPI ┬À Asisten JDIH</span>
+                </div>
                 <div class="ai-answer"><?= $cite((string) ($summary['summary'] ?? ''), $sumSources) ?></div>
               </div>
             </div>
@@ -342,6 +370,13 @@ $this->registerJs(<<<JS
         var original = btn.innerHTML;
         btn.setAttribute('data-original', original);
         btn.innerHTML = '<i class="bi bi-hourglass-split" aria-hidden="true"></i> Memproses...';
+      }
+      // Show the skeleton only while the real POST is in flight. The form is
+      // submitted once (no duplicated AI request); the response replaces it.
+      var host = document.getElementById('ai-loading-host');
+      if (host) {
+        host.setAttribute('aria-busy', 'true');
+        host.setAttribute('data-skeleton-state', 'pending');
       }
     });
   });

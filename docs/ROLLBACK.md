@@ -3,6 +3,19 @@
 Rollback dijalankan oleh administrator di LXC Console. Agen tidak
 mengeksekusinya di LXC nyata.
 
+## Level 0: Rollback konfigurasi Apache (otomatis)
+
+`deploy.sh` menyimpan konfigurasi lama di `/var/backups/jdih/<timestamp>/`.
+`rollback.sh` memulihkan **konfigurasi saja** - database, dokumen, dan `.env`
+tidak disentuh:
+
+```bash
+sudo bash scripts/lxc/rollback.sh                 # lihat backup terakhir, tanpa mengubah apa pun
+sudo bash scripts/lxc/rollback.sh --yes            # pulihkan konfigurasi Apache
+sudo bash scripts/lxc/rollback.sh --backup /var/backups/jdih/<timestamp> --yes
+sudo apache2ctl configtest && sudo systemctl reload apache2
+```
+
 ## Level 1: Rollback kode (paling umum)
 
 Simpan hash rilis sebelumnya sebelum deploy. Di LXC:
@@ -52,6 +65,7 @@ Indexing AI bersifat turunan dari data publik:
 
 ## Verifikasi setelah rollback
 
+- `bash scripts/lxc/verify-deployment.sh --base-url http://127.0.0.1` => semua PASS.
 - Halaman publik utama 200, katalog tampil.
 - Dokumen terbatas 404 tanpa byte PDF.
 - Tanya AI: bila layanan AI mati, halaman tetap 200 dengan pesan jelas.

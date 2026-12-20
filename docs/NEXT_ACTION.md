@@ -56,6 +56,9 @@ Sumber `UPN JATIM` → 8 · PDF "Tersedia" → 10 · "Metadata Saja" → 1,253 �
 
 ## Final release session (2026-12-20, release branch)
 
+> Checkpoint terbaru 2026-12-21 (YUPI, skeleton, skrip LXC, regresi 6 viewport):
+> lihat `docs/IMPLEMENTATION_STATUS.md`.
+
 | # | Item | Outcome | Evidence |
 |---|---|---|---|
 | R1 | Isolated Codeception suite on the release tree | Done; 110 tests, 468 assertions, 0 failures, 0 skips (run in the isolated test stack, not against the live DB) | `testing/run-tests.ps1` |

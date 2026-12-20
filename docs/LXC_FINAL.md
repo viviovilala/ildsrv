@@ -110,3 +110,17 @@ aktivasi, dan drill restore yang gagal-tertutup. Hasil: 40 pemeriksaan, 0 gagal.
 
 Deployment nyata, TLS, dan konfigurasi backup server hanya dapat dijalankan
 operator di console LXC. Runner ini tidak dijalankan otomatis oleh aplikasi.
+
+## Skrip pendamping
+
+| Skrip | Mode | Fungsi |
+|---|---|---|
+| `prepare-environment.sh` | `--check` (default), `--plan`, `--install`, `--verify` | Satu perintah persiapan host: OS, resource, paket, ekstensi PHP, Apache, PostgreSQL. Hanya `--install` yang mengubah sistem, dan hanya menambah paket yang hilang (`--no-upgrade`, tidak pernah menghapus). |
+| `check-environment.sh` | read-only | Alias selalu read-only dari `prepare-environment.sh --check`. |
+| `check-database.sh` | read-only | Versi PostgreSQL, ketersediaan pgvector, dan status migrasi. Tidak pernah membuat/mengubah/menghapus database. |
+| `verify-deployment.sh` | read-only | Verifikasi pasca-deploy lewat HTTP: halaman publik, aset (termasuk MIME WebP), bundle Yii ter-publish, endpoint AI, PostgreSQL. |
+| `preflight-db.sh` | read-only | Pra-cek kompatibilitas migrasi database. |
+| `selftest-linux.sh` | read-only | Uji perilaku skrip di Linux apa pun: sintaks, mode read-only tidak menjalankan `apt`, penanganan argumen. |
+
+Semua skrip memakai `set +x`, `set -euo pipefail`, `umask 077`, dan tidak
+pernah mencetak isi `.env` atau kredensial.

@@ -125,6 +125,11 @@ class AiController extends Controller
         if ($base === '' || !function_exists('curl_init')) {
             return null;
         }
+        // Release the PHP session file lock before waiting on synchronous LLM inference
+        // so other browser tabs in the same session stay responsive.
+        if (Yii::$app->has('session', true) && method_exists(Yii::$app->session, 'getIsActive') && Yii::$app->session->getIsActive()) {
+            Yii::$app->session->close();
+        }
         $ch = curl_init($base . $path);
         curl_setopt_array($ch, [
             CURLOPT_POST => true,

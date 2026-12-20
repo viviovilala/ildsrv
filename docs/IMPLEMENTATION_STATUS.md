@@ -1,8 +1,40 @@
 # IMPLEMENTATION STATUS - JDIH UPNVJT (ildis_prod)
 
-Last updated: 2026-12-11
+Last updated: 2026-12-21
 Primary target: `C:\laragon\www\ildis_prod` - Deployment: `http://localhost:18080`
 DB: `siridum` (container `ildis-prod-postgres`, user `ildis`)
+
+## Checkpoint 2026-12-21 (YUPI / loading / a11y / skrip LXC)
+- **Aset YUPI**: `scripts/assets/build-yupi-assets.php` membuat
+  `frontend/assets/img/yupi/yupi-{avatar-128,mascot-151}.{png,webp}` dari close-up asli
+  (151x148) dengan *contain* pada kanvas transparan persegi - tanpa crop/upscale. Poster
+  referensi tidak dipakai, tidak disalin, tidak di-commit.
+- **Splash + preloader satu overlay**: `frontend/views/layouts/_splash.php`,
+  `frontend/assets/js/jdih-boot.js`, `frontend/assets/css/jdih-boot.css` via
+  `frontend\assets\YupiAsset`. Kunci sesi berversi `jdih-upnvjt-splash-v2`, diset saat mulai;
+  storage ditolak -> splash dilewati; reduced motion tanpa animasi; timeout visual 8 detik;
+  `pageshow` bfcache; tanpa JS tidak tampil.
+- **Tombol Tanya AI**: YUPI + label "Tanya AI" (desktop); lingkaran 44x44 dengan
+  `aria-label="Buka Tanya AI"` (mobile); focus-visible; safe-area; fallback ikon.
+- **Avatar balasan asisten**: YUPI pada panel jawaban dan ringkasan Tanya AI.
+- **Skeleton**: `common/widgets/LoadingSkeleton.php`, `common/assets/{css,js}`,
+  `frontend\assets\JdihUiAsset`, `backend\assets_b\SkeletonAsset`; dipasang pada fetch nyata
+  (grafik laporan kunjungan) dan saat POST Tanya AI berjalan.
+- **Skrip LXC baru**: `prepare-environment.sh` (`--check/--plan/--install/--verify`),
+  `check-environment.sh`, `check-database.sh`, `verify-deployment.sh`, `selftest-linux.sh`.
+- **Bug ditemukan saat uji dan diperbaiki**:
+  - `jdih-theme.css`: media query reduced-motion tidak tertutup (sebagian besar tema
+    terkurung di dalamnya) + satu `}` berlebih di akhir file.
+  - `fonts-inter.css`: path font `fonts/inter/...` -> 404; diubah ke `../fonts/inter/...` (200).
+  - `main.php`: `endBody()` hilang saat blok splash diganti -> dikembalikan.
+  - `footer.php`: tautan "Peta Situs" menunjuk `/site/sitemap` (404) -> `/sitemap` (200).
+- **Bukti uji**:
+  - Playwright: 30/30 kombinasi 6 viewport x 5 halaman bersih (status 200, tanpa console
+    error, tanpa aset 404, tanpa overflow horizontal, splash tidak tersisa).
+  - State splash: tab baru tampil sekali lalu hilang; reload dan back/forward tidak
+    menampilkannya lagi; storage ditolak -> dilewati; reduced motion ~935 ms tanpa animasi;
+    JS mati -> konten tetap tampil tanpa overlay.
+  - Skrip LXC: selftest di `ubuntu:22.04` 27/27 lolos (termasuk `finalize.sh`/`preflight-db.sh`).
 
 ## Current state: ACCEPTED for executed scope
 See `docs/FINAL_ACCEPTANCE_REPORT.md`, `docs/TEST_REPORT.md`,

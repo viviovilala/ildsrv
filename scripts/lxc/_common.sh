@@ -31,6 +31,65 @@ warn()  { printf 'WARN  %s\n' "$*"; }
 # Print a section header.
 section() { printf '\n== %s ==\n' "$*"; }
 
+# ---------------------------------------------------------------------------
+# Modes and OS detection (shared by prepare-environment and the check scripts)
+# ---------------------------------------------------------------------------
+# Modes: check (default, read-only) | plan | install | verify.
+# Only `install` may change the system, and only after explicit approval.
+MODE="check"
+MODE_SET=0
+set_mode() {
+    MODE="$1"
+    MODE_SET=1
+}
+
+# Supported distribution families (Debian/Ubuntu per the deployment target).
+os_id() {
+    if [ -r /etc/os-release ]; then
+        # shellcheck disable=SC1091
+        ( . /etc/os-release; printf '%s' "${ID:-unknown}" )
+    else
+        printf 'unknown'
+    fi
+}
+
+os_codename() {
+    if [ -r /etc/os-release ]; then
+        # shellcheck disable=SC1091
+        ( . /etc/os-release; printf '%s' "${VERSION_CODENAME:-unknown}" )
+    else
+        printf 'unknown'
+    fi
+}
+
+# Print "ok" when the OS is Debian/Ubuntu compatible, "unsupported" otherwise.
+os_support() {
+    case "$(os_id)" in
+        debian|ubuntu) printf 'ok' ;;
+        *) printf 'unsupported' ;;
+    esac
+}
+
+require_supported_os() {
+    if [ "$(os_support)" != "ok" ]; then
+        fail "Unsupported operating system '$(os_id)' (expected Debian or Ubuntu). Nothing was changed."
+        exit "${EXIT_PRECHECK}"
+    fi
+}
+
+# Run a command only in install mode; in check/plan/verify print what would run.
+# The command text never contains secrets.
+run_or_print() {
+    if [ "${MODE}" = "install" ]; then
+        "$@"
+    else
+        printf 'WOULD %s\n' "$*"
+    fi
+}
+
+# True when the current mode may modify the system.
+is_install() { [ "${MODE}" = "install" ]; }
+
 # Finish a read-only diagnostic: report the number of failed checks and map it
 # to a meaningful exit code.
 finish() {

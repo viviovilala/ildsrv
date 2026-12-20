@@ -31,7 +31,8 @@ apt-get install -y --no-install-recommends \
     php-curl php-xml php-opcache \
     postgresql postgresql-client \
     composer curl git unzip ca-certificates \
-    python3 python3-venv python3-pip
+    python3 python3-venv python3-pip \
+    poppler-utils tesseract-ocr tesseract-ocr-ind tesseract-ocr-eng
 
 pass "Package installation finished"
 

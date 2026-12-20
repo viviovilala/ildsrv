@@ -2,10 +2,12 @@
 
 use yii\helpers\Html;
 use frontend\assets\AppAsset;
+use frontend\assets\YupiAsset;
 use common\widgets\Alert;
 use yii\helpers\Url;
 
 AppAsset::register($this);
+YupiAsset::register($this);
 
 $siteName = 'JDIH UPNVJT';
 
@@ -37,9 +39,9 @@ $brandLogo = Url::to(
     '@web/images/upnvjt-logo-yellow.png'
 );
 
-$splashBackground = Url::to(
-    '@web/images/hero-bg.png'
-);
+// YUPI mascot (local, user-provided artwork) for the splash and the AI button.
+$yupiUrl = Url::to('@web/frontend/assets/img/yupi/yupi-mascot-151.webp');
+$yupiAvatarUrl = Url::to('@web/frontend/assets/img/yupi/yupi-avatar-128.webp');
 
 
 /*
@@ -434,7 +436,7 @@ if (!$hasDescription) {
      FOOTER
 ========================================================= -->
 
-<?= $this->render('footer.php') ?>
+<?= $this->render('footer.php', ['yupiAvatarUrl' => $yupiAvatarUrl]) ?>
 
 
 <!-- =========================================================
@@ -728,75 +730,10 @@ if (!$hasDescription) {
 
 
 <!-- =========================================================
-     SPLASH SCREEN
+     SPLASH + BOOT PRELOADER (single overlay)
 ========================================================= -->
 
-<div
-    id="jdih-splash"
-    class="jdih-splash"
-    role="status"
-    aria-live="polite"
-    style="
-        background-image:
-        linear-gradient(
-            rgba(0, 63, 10, 0.86),
-            rgba(0, 63, 10, 0.78)
-        ),
-        url('<?= Html::encode($splashBackground) ?>');
-    "
->
-
-
-    <div class="jdih-splash__panel">
-
-        <?= Html::img(
-            $brandLogo,
-            [
-                'class' =>
-                    'jdih-splash__logo',
-
-                'alt' =>
-                    'Logo UPN Veteran Jawa Timur',
-            ]
-        ) ?>
-
-
-        <p class="jdih-splash__subtitle">
-            JDIH UPNVJT
-        </p>
-
-
-        <h2 class="jdih-splash__title">
-            Portal Informasi Hukum
-        </h2>
-
-
-        <span
-            class="jdih-splash__loader"
-            aria-hidden="true"
-        ></span>
-
-    </div>
-
-</div>
-
-
-<!-- =========================================================
-     BACK TO TOP
-========================================================= -->
-
-<a
-    href="#"
-    class="back-to-top"
-    aria-label="Kembali ke atas"
->
-
-    <i
-        class="bi bi-chevron-up"
-        aria-hidden="true"
-    ></i>
-
-</a>
+<?= $this->render('_splash', ['mascotUrl' => $yupiUrl, 'brandLogo' => $brandLogo]) ?>
 
 
 <!-- =========================================================
@@ -804,97 +741,6 @@ if (!$hasDescription) {
 ========================================================= -->
 
 <?php $this->endBody() ?>
-
-
-<!-- =========================================================
-     SPLASH SCRIPT
-========================================================= -->
-
-<script>
-
-(function () {
-
-    var splash =
-        document.getElementById('jdih-splash');
-
-    if (!splash) {
-        return;
-    }
-
-
-    var splashKey =
-        'jdih-upnvjt-splash-shown';
-
-
-    /*
-     * Jangan tampilkan splash berulang
-     * dalam satu session.
-     */
-
-    try {
-
-        if (
-            window.sessionStorage &&
-            window.sessionStorage.getItem(splashKey)
-        ) {
-
-            splash.classList.add('is-hidden');
-
-            return;
-
-        }
-
-    } catch (error) {
-
-        /*
-         * Jika sessionStorage diblokir browser,
-         * splash tetap berjalan normal.
-         */
-
-    }
-
-
-    window.addEventListener(
-        'load',
-        function () {
-
-            window.setTimeout(
-                function () {
-
-                    splash.classList.add(
-                        'is-hidden'
-                    );
-
-
-                    try {
-
-                        if (window.sessionStorage) {
-
-                            window.sessionStorage.setItem(
-                                splashKey,
-                                '1'
-                            );
-
-                        }
-
-                    } catch (error) {
-
-                        /*
-                         * Tidak perlu melakukan apa-apa.
-                         */
-
-                    }
-
-                },
-                520
-            );
-
-        }
-    );
-
-}());
-
-</script>
 
 
 </body>

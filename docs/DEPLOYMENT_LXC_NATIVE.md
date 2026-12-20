@@ -27,6 +27,11 @@ sedangkan `scripts/lxc/deploy.sh` menulis vhost Apache sendiri.
 
 | Skrip | Sifat | Fungsi |
 |---|---|---|
+| `prepare-environment.sh` | read-only kecuali `--install` | Satu perintah persiapan: OS, resource, paket, ekstensi PHP, Apache, PostgreSQL. Mode `--check` (default), `--plan`, `--install`, `--verify` |
+| `check-environment.sh` | read-only | Alias selalu read-only dari `prepare-environment.sh --check` |
+| `check-database.sh` | read-only | Versi PostgreSQL, ketersediaan pgvector, status migrasi (tanpa mengubah DB) |
+| `verify-deployment.sh` | read-only | Pasca-deploy: halaman HTTP, aset (WebP), bundle Yii, layanan AI, DB |
+| `selftest-linux.sh` | read-only | Uji perilaku skrip di Linux mana pun (sintaks, mode read-only, penanganan argumen) |
 | `check-system.sh` | read-only | OS, resource, disk, service, port, status Ollama |
 | `check-repository.sh` | read-only | Struktur repo, file wajib, `.env` (hanya status key), direktori runtime |
 | `check-requirements.sh` | read-only | PHP + ekstensi, Composer, PostgreSQL, Python, Apache |
@@ -81,15 +86,32 @@ host native.
 ## 2. Pemeriksaan awal (read-only)
 
 ```bash
+# Semua sekaligus: satu perintah, tidak mengubah apa pun
+bash scripts/lxc/prepare-environment.sh --check
+
+# Lihat tepatnya tindakan apa yang akan dilakukan --install
+bash scripts/lxc/prepare-environment.sh --plan
+
+# Detail per area (read-only)
 bash scripts/lxc/check-system.sh
 bash scripts/lxc/check-repository.sh
 bash scripts/lxc/check-requirements.sh
+bash scripts/lxc/check-database.sh
 ```
+
+`prepare-environment.sh` tidak meng-upgrade OS, tidak menghapus paket, dan
+tidak mengganti instalasi PHP/Apache/PostgreSQL yang sudah ada.
 
 ## 3. Install dependensi
 
 ```bash
+# Hanya paket yang belum terpasang; paket lama tidak di-upgrade
+sudo bash scripts/lxc/prepare-environment.sh --install
+# atau daftar paket eksplisit:
 sudo bash scripts/lxc/install-dependencies.sh --yes
+
+# Verifikasi ulang setelah instalasi
+bash scripts/lxc/prepare-environment.sh --verify
 ```
 
 ## 4. Deployment aplikasi
@@ -130,7 +152,13 @@ yang terbaca (bukan halaman error).
 ```bash
 bash scripts/lxc/healthcheck.sh
 bash scripts/lxc/blackbox-test.sh --url http://127.0.0.1/
+bash scripts/lxc/verify-deployment.sh --base-url http://127.0.0.1
 ```
+
+`verify-deployment.sh` memeriksa halaman utama, aset CSS/JS dan maskot YUPI
+(termasuk MIME `image/webp`), bundle aset Yii yang ter-publish, endpoint AI
+yang (bila tidak tercapai) harus terdegradasi dengan rapi, dan PostgreSQL.
+Port AI/Ollama yang terbuka ke publik dilaporkan sebagai FAIL tanpa diubah.
 
 Status yang digunakan: **PASS**, **FAIL**, **BLOCKED**, **NOT RUN**,
 **NOT APPLICABLE**. PASS hanya dilaporkan bila ada bukti nyata.

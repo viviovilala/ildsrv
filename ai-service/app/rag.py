@@ -214,7 +214,7 @@ def summary(document_id: int) -> dict:
                     f"Isi:\n{_evidence_block(src_all)}\n\n"
                     "Buat ringkasan eksekutif, tujuan/ruang lingkup, ketentuan utama, "
                     "dan sebutkan pasal penting dengan rujukan [S#].")
-            resp = ollama_client.chat(SYSTEM, user, num_predict=640)
+            resp = ollama_client.chat(SYSTEM, user, num_predict=1024)
             answer = (resp.get("message") or {}).get("content", "").strip()
         else:
             # Long document: extractively condense every chunk (bounded), then synthesise
@@ -229,7 +229,7 @@ def summary(document_id: int) -> dict:
                     f"{condensed}\n\n"
                     "Buat ringkasan eksekutif, tujuan/ruang lingkup, ketentuan utama, "
                     "dan sebutkan pasal penting dengan rujukan [S#].")
-            resp = ollama_client.chat(SYSTEM, user, num_predict=512)
+            resp = ollama_client.chat(SYSTEM, user, num_predict=900)
             answer = (resp.get("message") or {}).get("content", "").strip()
     except ollama_client.OllamaError:
         return {"status": "degraded", "summary": "Model generatif tidak tersedia; "

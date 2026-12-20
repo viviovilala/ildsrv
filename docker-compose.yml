@@ -39,6 +39,15 @@ services:
       - ./frontend/controllers:/var/www/frontend/controllers
       - ./frontend/web/images/upnvjt-building.png:/var/www/images/upnvjt-building.png:ro
       - ./frontend/views:/var/www/frontend/views
+      # YUPI mascot artwork + boot/skeleton assets added for this release.
+      - ./frontend/assets/img:/var/www/frontend/assets/img
+      - ./frontend/assets/js:/var/www/frontend/assets/js
+      - ./frontend/assets/css/jdih-boot.css:/var/www/frontend/assets/css/jdih-boot.css
+      - ./frontend/assets/AppAsset.php:/var/www/frontend/assets/AppAsset.php
+      - ./frontend/assets/JdihUiAsset.php:/var/www/frontend/assets/JdihUiAsset.php
+      - ./frontend/assets/YupiAsset.php:/var/www/frontend/assets/YupiAsset.php
+      - ./common/assets:/var/www/common/assets
+      - ./common/widgets:/var/www/common/widgets
       - ./frontend/assets/css:/var/www/frontend/assets/css
       - ./backend/assets_b:/var/www/backend/assets_b:ro
       - ./backend/config:/var/www/backend/config:ro
