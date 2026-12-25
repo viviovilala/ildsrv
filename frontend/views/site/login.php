@@ -115,7 +115,21 @@ $css = <<<CSS
     font-size: 16px;
 }
 
-.jdih-login__brand img { height: 42px; width: auto; }
+.jdih-login__brand-emblem {
+    display: inline-block;
+    width: 74px;
+    height: 36px;
+    overflow: hidden;
+    flex: 0 0 74px;
+}
+
+.jdih-login__brand img {
+    display: block;
+    width: 174px !important;
+    height: 36px !important;
+    max-width: none !important;
+    object-fit: fill !important;
+}
 
 .jdih-login__form-wrap {
     display: flex;
@@ -153,6 +167,7 @@ $css = <<<CSS
     border-radius: 8px;
     font-size: 15px;
     padding-left: 42px;
+    padding-right: 44px;
     background: #FBFCFA;
 }
 
@@ -166,25 +181,28 @@ $css = <<<CSS
     position: relative;
 }
 
-.jdih-login__field .bi {
+.jdih-login__field > .bi {
     position: absolute;
     left: 14px;
     top: 50%;
     transform: translateY(-50%);
-    color: var(--jdih-muted, #66736A);
+    color: var(--jdih-muted, #455249);
     pointer-events: none;
+    z-index: 2;
 }
 
 .jdih-login__toggle {
     position: absolute;
-    right: 10px;
+    right: 8px;
     top: 50%;
     transform: translateY(-50%);
     border: 0;
     background: none;
-    color: var(--jdih-muted, #66736A);
-    padding: 4px 8px;
+    color: var(--jdih-muted, #455249);
+    padding: 6px 8px;
     cursor: pointer;
+    z-index: 2;
+    line-height: 1;
 }
 
 .jdih-login__submit {
@@ -233,9 +251,11 @@ $this->registerCss($css);
         <div class="jdih-login__kawung" aria-hidden="true"></div>
 
         <div class="jdih-login__brand">
-            <?= Html::img('@web/images/upnvjt-logo-yellow.png', [
-                'alt' => 'Logo UPN Veteran Jawa Timur',
-            ]) ?>
+            <span class="jdih-login__brand-emblem" aria-hidden="true">
+                <?= Html::img('@web/images/upnvjt-logo-yellow.png', [
+                    'alt' => '',
+                ]) ?>
+            </span>
             <span>JDIH UPNVJT</span>
         </div>
 
@@ -261,8 +281,8 @@ $this->registerCss($css);
             ]); ?>
 
             <?php if ($model->hasErrors()): ?>
-                <div class="jdih-login__error">
-                    <?= implode('<br>', $model->getFirstErrors()) ?>
+                <div class="jdih-login__error" role="alert">
+                    <?= implode('<br>', array_map([Html::class, 'encode'], $model->getFirstErrors())) ?>
                 </div>
             <?php endif; ?>
 
@@ -278,11 +298,11 @@ $this->registerCss($css);
 
             <?= $form->field($model, 'password', [
                 'template' => '<div class="jdih-login__field"><i class="bi bi-lock" aria-hidden="true"></i>{input}<button type="button" class="jdih-login__toggle" id="login-toggle" aria-label="Tampilkan sandi"><i class="bi bi-eye"></i></button></div>',
-                'inputOptions' => [
-                    'placeholder' => 'Password',
-                    'class' => 'form-control',
-                    'aria-label' => 'Password',
-                ],
+            ])->passwordInput([
+                'placeholder' => 'Password',
+                'class' => 'form-control',
+                'aria-label' => 'Password',
+                'autocomplete' => 'current-password',
             ])->label(false) ?>
 
             <?= Html::submitButton('Masuk', ['class' => 'jdih-login__submit', 'name' => 'login-button']) ?>

@@ -20,12 +20,22 @@ $from = $totalCount > 0 ? $dataProvider->pagination->offset + 1 : 0;
 $to = $totalCount > 0 ? min($dataProvider->pagination->offset + $dataProvider->pagination->limit, $totalCount) : 0;
 
 $searchModel = $searchModel ?? new \frontend\models\DokumenSearch();
-$jenisList = ['' => 'Semua Jenis'] + ArrayHelper::map(
-    DocumentType::find()->where(['parent_id' => \frontend\models\Dokumen::TYPE_PERATURAN])
-        ->orderBy(['name' => SORT_ASC])->all(),
-    'name',
-    'name'
-);
+$rawJenis = DocumentType::find()->where(['parent_id' => \frontend\models\Dokumen::TYPE_PERATURAN])
+    ->orderBy(['name' => SORT_ASC])->all();
+$jenisList = ['' => 'Semua Jenis'];
+$seenJenis = [];
+foreach ($rawJenis as $jt) {
+    $jName = trim((string) $jt->name);
+    if ($jName === '') {
+        continue;
+    }
+    $jKey = mb_strtolower($jName);
+    if (isset($seenJenis[$jKey])) {
+        continue;
+    }
+    $seenJenis[$jKey] = true;
+    $jenisList[$jName] = $jName;
+}
 
 // Filter options come from the publicly visible dataset only (is_publish = 1),
 // using grouped metadata queries instead of loading every document record.
@@ -76,8 +86,8 @@ $withPdf = (new \yii\db\Query())
 
 <section class="catalog-page">
     <div class="container catalog-shell">
-        <main class="catalog-content">
-            <div class="catalog-hero" style="background-image: linear-gradient(90deg, rgba(16,56,31,.66), rgba(16,56,31,.22)), url('<?= Html::encode($heroImage) ?>');">
+        <div class="catalog-content">
+            <div class="catalog-hero" style="background-image: linear-gradient(90deg, rgba(11,46,22,.94) 0%, rgba(11,46,22,.82) 52%, rgba(16,56,31,.58) 100%), url('<?= Html::encode($heroImage) ?>');">
                 <span><?= Html::a('Beranda', ['/site/index']) ?> &rsaquo; <?= Html::a('Katalog', ['/dokumen/index']) ?> &rsaquo; Produk Hukum</span>
                 <h1><?= Html::encode($pageTitle) ?></h1>
                 <p><?= Html::encode($pageDescription) ?></p>
@@ -177,6 +187,6 @@ $withPdf = (new \yii\db\Query())
                     ]) ?>
                 </section>
             </div>
-        </main>
+        </div>
     </div>
 </section>

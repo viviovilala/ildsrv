@@ -140,10 +140,7 @@ if ($detailId > 0) {
             );
         }
 
-        $detailDate = date(
-            'd F Y',
-            strtotime($detailNews['tanggal'])
-        );
+        $detailDate = \common\components\DateHelper::formatIndonesian($detailNews['tanggal']);
         ?>
 
         <div class="jdih-news-page jdih-news-detail-page">

@@ -411,7 +411,7 @@ $yupiAvatarUrl = $yupiAvatarUrl ?? '';
 
 /* Tanya AI launcher: YUPI mascot + label. Desktop keeps the visible label;
    below 700px it becomes a 44x44 circle with the accessible name
-   "Buka Tanya AI" (aria-label) and the label hidden. */
+   "Buka Tanya AI" (aria-label) and the label hidden visually only. */
 .jdih-ai-float {
     position: fixed !important;
 
@@ -474,6 +474,12 @@ $yupiAvatarUrl = $yupiAvatarUrl ?? '';
 
     box-shadow:
         0 12px 28px rgba(0, 0, 0, .22) !important;
+}
+
+.jdih-ai-float:focus-visible {
+    outline: 3px solid #ffffff !important;
+    outline-offset: 3px !important;
+    box-shadow: 0 0 0 6px var(--jdih-green-700, #174B2B) !important;
 }
 
 .jdih-ai-float i {
@@ -565,13 +571,12 @@ $yupiAvatarUrl = $yupiAvatarUrl ?? '';
         /* Clear the 44px back-to-top control above it (44 + 22 + gap). */
         bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
         min-height: 44px !important;
-        /* Circle: 44x44 touch target, the label is not shown (aria-label
-           names the control for everyone). */
+        /* Circle: 44x44 touch target; the word label is not shown and the
+           aria-label "Buka Tanya AI" names the control for everyone. */
         width: 44px !important;
         height: 44px !important;
         padding: 0 !important;
         gap: 0 !important;
-        font-size: 0 !important;
         max-width: none !important;
         align-self: flex-end !important;
         justify-self: end !important;

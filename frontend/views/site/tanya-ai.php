@@ -28,8 +28,10 @@ $statusLabel = [
 ][$status] ?? null;
 
 // Inline [S#] citations become links only when the matching source exists.
+// Safe inline **bold** markdown is rendered after HTML-encoding all raw text.
 $cite = static function (string $text, array $sources): string {
     $safe = Html::encode($text);
+    $safe = preg_replace('/\*\*([^*\r\n]+?)\*\*/u', '<strong>$1</strong>', $safe) ?? $safe;
     $map = [];
     foreach ($sources as $s) {
         $sid = preg_replace('/\D/', '', (string) ($s['source_id'] ?? ''));
@@ -38,8 +40,15 @@ $cite = static function (string $text, array $sources): string {
         }
     }
     $html = $map ? strtr($safe, $map) : $safe;
-    // Only paragraph breaks are structural; all other text stays escaped.
     return nl2br($html);
+};
+
+$formatNumber = static function ($num): string {
+    $clean = trim((string) $num);
+    if ($clean === '') {
+        return '';
+    }
+    return preg_match('/^(?:no\.?|nomor)\b/iu', $clean) ? $clean : 'No. ' . $clean;
 };
 
 $hasQuery = ($q !== '' || $id > 0);
@@ -50,7 +59,7 @@ $submitLabel = ['search' => 'Cari Dokumen', 'chat' => 'Kirim Pertanyaan', 'summa
 <section class="jdih-ai">
   <div class="container" style="max-width:1120px">
 
-    <header class="ai-hero" style="background-image: linear-gradient(90deg, rgba(16,56,31,.9), rgba(16,56,31,.55)), url('<?= Html::encode($campusImage) ?>');">
+    <header class="ai-hero" style="background-image: linear-gradient(90deg, rgba(11,46,22,.95) 0%, rgba(11,46,22,.84) 55%, rgba(16,56,31,.68) 100%), url('<?= Html::encode($campusImage) ?>');">
       <p class="ai-hero__crumb"><a href="<?= Url::to(['/site/index']) ?>">Beranda</a><span>›</span>Asisten AI</p>
       <p class="ai-hero__eyebrow">Asisten Riset Hukum</p>
       <h1>Tanya AI JDIH</h1>
@@ -104,7 +113,7 @@ $submitLabel = ['search' => 'Cari Dokumen', 'chat' => 'Kirim Pertanyaan', 'summa
           <div class="ai-composer__foot">
             <p class="ai-composer__hint">Pencarian mencakup judul, nomor, jenis, tahun, dan teks naskah yang terindeks.</p>
             <div class="ai-composer__actions">
-              <?= Html::submitButton('<i class="bi bi-search" aria-hidden="true"></i> ' . $submitLabel, ['class' => 'ai-btn ai-btn--primary', 'encode' => false]) ?>
+              <?= Html::submitButton('<i class="bi bi-search" aria-hidden="true"></i> Cari Dokumen', ['class' => 'ai-btn ai-btn--primary', 'encode' => false]) ?>
             </div>
           </div>
         <?= Html::endForm() ?>
@@ -142,7 +151,7 @@ $submitLabel = ['search' => 'Cari Dokumen', 'chat' => 'Kirim Pertanyaan', 'summa
                   <h3 class="ai-doc__title"><?= Html::a(Html::encode($r['title'] ?? 'Dokumen'), $url) ?></h3>
                   <p class="ai-doc__meta">
                     <?php if (!empty($r['type'])): ?><span><?= Html::encode($r['type']) ?></span><?php endif; ?>
-                    <?php if (!empty($r['number'])): ?><span>No. <?= Html::encode($r['number']) ?></span><?php endif; ?>
+                    <?php if (!empty($r['number'])): ?><span><?= Html::encode($formatNumber($r['number'])) ?></span><?php endif; ?>
                     <?php if (!empty($r['year'])): ?><span><?= Html::encode($r['year']) ?></span><?php endif; ?>
                     <?php if (!empty($r['legal_status'])): ?><span><?= Html::encode($r['legal_status']) ?></span><?php endif; ?>
                     <?php if (!empty($r['is_metadata_only'])): ?><span class="ai-tag ai-tag--meta"><i class="bi bi-database" aria-hidden="true"></i>Metadata</span><?php endif; ?>
@@ -180,7 +189,7 @@ $submitLabel = ['search' => 'Cari Dokumen', 'chat' => 'Kirim Pertanyaan', 'summa
           <div class="ai-composer__foot">
             <p class="ai-composer__hint">Jawaban dibatasi pada bukti yang ditemukan. Jika bukti kurang, asisten akan menyatakannya.</p>
             <div class="ai-composer__actions">
-              <?= Html::submitButton('<i class="bi bi-send" aria-hidden="true"></i> ' . $submitLabel, ['class' => 'ai-btn ai-btn--primary', 'encode' => false]) ?>
+              <?= Html::submitButton('<i class="bi bi-send" aria-hidden="true"></i> Kirim Pertanyaan', ['class' => 'ai-btn ai-btn--primary', 'encode' => false]) ?>
               <?= Html::a('Mulai ulang', ['/ai/index', 'mode' => 'chat', 'id' => $id], ['class' => 'ai-btn ai-btn--ghost']) ?>
             </div>
           </div>
@@ -213,7 +222,7 @@ $submitLabel = ['search' => 'Cari Dokumen', 'chat' => 'Kirim Pertanyaan', 'summa
                     <img src="<?= Html::encode($yupiAvatarUrl ?? '') ?>" alt="" width="32" height="32" decoding="async" onerror="this.parentNode.classList.add('is-fallback')">
                     <i class="bi bi-stars"></i>
                   </span>
-                  <span class="ai-assistant__name">YUPI ┬À Asisten JDIH</span>
+                  <span class="ai-assistant__name">YUPI · Asisten JDIH</span>
                 </div>
                 <div class="ai-answer"><?= $cite((string) ($answer['answer'] ?? ''), $sources) ?></div>
                 <?php if (!empty($answer['request_id'])): ?><p class="ai-panel__meta mt-3 mb-0">ID permintaan: <code><?= Html::encode($answer['request_id']) ?></code></p><?php endif; ?>
@@ -237,7 +246,7 @@ $submitLabel = ['search' => 'Cari Dokumen', 'chat' => 'Kirim Pertanyaan', 'summa
                       </div>
                       <p class="ai-source__meta">
                         <?php if (!empty($s['type'])): ?><span><?= Html::encode($s['type']) ?></span><?php endif; ?>
-                        <?php if (!empty($s['number'])): ?><span>No. <?= Html::encode($s['number']) ?></span><?php endif; ?>
+                        <?php if (!empty($s['number'])): ?><span><?= Html::encode($formatNumber($s['number'])) ?></span><?php endif; ?>
                         <?php if (!empty($s['year'])): ?><span><?= Html::encode($s['year']) ?></span><?php endif; ?>
                         <?php if (!empty($s['page_start'])): ?><span>hal. <?= (int) $s['page_start'] ?><?= !empty($s['page_end']) && $s['page_end'] != $s['page_start'] ? '-' . (int) $s['page_end'] : '' ?></span><?php endif; ?>
                         <?php if (!empty($s['is_metadata_only'])): ?><span class="ai-tag ai-tag--meta">Metadata</span><?php endif; ?>
@@ -270,7 +279,7 @@ $submitLabel = ['search' => 'Cari Dokumen', 'chat' => 'Kirim Pertanyaan', 'summa
           <div class="ai-composer__foot">
             <p class="ai-composer__hint">Ringkasan mencakup seluruh bagian dokumen yang terindeks. Dokumen tanpa naskah lengkap hanya menampilkan metadata.</p>
             <div class="ai-composer__actions">
-              <?= Html::submitButton('<i class="bi bi-file-earmark-text" aria-hidden="true"></i> ' . $submitLabel, ['class' => 'ai-btn ai-btn--primary', 'encode' => false]) ?>
+              <?= Html::submitButton('<i class="bi bi-file-earmark-text" aria-hidden="true"></i> Buat Ringkasan', ['class' => 'ai-btn ai-btn--primary', 'encode' => false]) ?>
             </div>
           </div>
         <?= Html::endForm() ?>
@@ -298,7 +307,7 @@ $submitLabel = ['search' => 'Cari Dokumen', 'chat' => 'Kirim Pertanyaan', 'summa
                     <img src="<?= Html::encode($yupiAvatarUrl ?? '') ?>" alt="" width="32" height="32" decoding="async" onerror="this.parentNode.classList.add('is-fallback')">
                     <i class="bi bi-stars"></i>
                   </span>
-                  <span class="ai-assistant__name">YUPI ┬À Asisten JDIH</span>
+                  <span class="ai-assistant__name">YUPI · Asisten JDIH</span>
                 </div>
                 <div class="ai-answer"><?= $cite((string) ($summary['summary'] ?? ''), $sumSources) ?></div>
               </div>

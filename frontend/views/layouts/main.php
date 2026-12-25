@@ -301,6 +301,8 @@ if (!$hasDescription) {
             ]
         ) ?>
 
+        <button type="button" class="mobile-nav-toggle" aria-label="Buka menu navigasi" aria-controls="mobile-nav" aria-expanded="false"><i class="bi bi-list" aria-hidden="true"></i></button>
+
     </div>
 
 </header>

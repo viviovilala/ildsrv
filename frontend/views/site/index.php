@@ -669,59 +669,50 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
                 </a>
             </div>
 
+            <?php
+            $latestDocs = Dokumen::find()
+                ->where(['is_publish' => 1, 'tipe_dokumen' => Dokumen::TYPE_PERATURAN])
+                ->orderBy(['tahun_terbit' => SORT_DESC, 'id' => SORT_DESC])
+                ->limit(3)
+                ->all();
+            ?>
             <div class="regulation-list">
-
-                <article class="regulation-item">
-                    <span class="regulation-badge">KEP-REKTOR</span>
-                    <div>
-                        <h3 class="regulation-title">
-                            Keputusan Rektor No. 45/UN63/2024 tentang Penetapan Kalender Akademik Semester Gasal
-                        </h3>
-                        <div class="regulation-meta">
-                            <span><i class="bi bi-calendar3"></i> 15 Okt 2024</span>
-                            <span><i class="bi bi-download"></i> 1.2k Unduhan</span>
-                            <span class="regulation-status">BERLAKU</span>
+                <?php if (!empty($latestDocs)): ?>
+                    <?php foreach ($latestDocs as $regDoc): ?>
+                        <?php
+                        $regStatus = trim((string) ($regDoc->status ?: 'Berlaku'));
+                        $regRevoked = stripos($regStatus, 'cabut') !== false || stripos($regStatus, 'tidak') !== false;
+                        $regBadge = strtoupper(trim((string) ($regDoc->singkatan_jenis ?: $regDoc->bentuk_peraturan ?: 'PERATURAN')));
+                        $regDate = $regDoc->tanggal_penetapan ? date('d M Y', strtotime($regDoc->tanggal_penetapan)) : ((string) ($regDoc->tahun_terbit ?: '-'));
+                        ?>
+                        <article class="regulation-item">
+                            <span class="regulation-badge"><?= Html::encode(mb_strimwidth($regBadge, 0, 18, '')) ?></span>
+                            <div>
+                                <h3 class="regulation-title">
+                                    <?= Html::a(Html::encode($regDoc->judul), ['/dokumen/view', 'id' => $regDoc->id], ['style' => 'color: inherit; text-decoration: none;']) ?>
+                                </h3>
+                                <div class="regulation-meta">
+                                    <span><i class="bi bi-calendar3" aria-hidden="true"></i> <?= Html::encode($regDate) ?></span>
+                                    <?php if (!empty($regDoc->nomor_peraturan)): ?>
+                                        <span><i class="bi bi-hash" aria-hidden="true"></i> <?= Html::encode($regDoc->nomor_peraturan) ?></span>
+                                    <?php endif; ?>
+                                    <span class="regulation-status<?= $regRevoked ? ' regulation-status--revoked' : '' ?>"><?= Html::encode(mb_strtoupper($regStatus)) ?></span>
+                                </div>
+                            </div>
+                            <a href="<?= Url::to(['/dokumen/view', 'id' => $regDoc->id]) ?>" class="regulation-action">
+                                <i class="bi bi-eye" aria-hidden="true"></i> Lihat Detail
+                            </a>
+                        </article>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <article class="regulation-item">
+                        <span class="regulation-badge">PERATURAN</span>
+                        <div>
+                            <h3 class="regulation-title">Telusuri Katalog Produk Hukum UPN Veteran Jawa Timur</h3>
                         </div>
-                    </div>
-                    <a href="<?= Url::to(['dokumen/index']) ?>" class="regulation-action">
-                        <i class="bi bi-file-earmark-pdf"></i> Download PDF
-                    </a>
-                </article>
-
-                <article class="regulation-item">
-                    <span class="regulation-badge">PER-UNIVERSITAS</span>
-                    <div>
-                        <h3 class="regulation-title">
-                            Peraturan Universitas No. 12 Tahun 2024 Mengenai Kode Etik Dosen dan Tenaga Kependidikan
-                        </h3>
-                        <div class="regulation-meta">
-                            <span><i class="bi bi-calendar3"></i> 02 Okt 2024</span>
-                            <span><i class="bi bi-download"></i> 850 Unduhan</span>
-                            <span class="regulation-status">BERLAKU</span>
-                        </div>
-                    </div>
-                    <a href="<?= Url::to(['dokumen/index']) ?>" class="regulation-action">
-                        <i class="bi bi-file-earmark-pdf"></i> Download PDF
-                    </a>
-                </article>
-
-                <article class="regulation-item">
-                    <span class="regulation-badge">KEP-REKTOR</span>
-                    <div>
-                        <h3 class="regulation-title">
-                            Keputusan Rektor No. 11/UN63/2023 tentang Pedoman Operasional Standar Kemahasiswaan
-                        </h3>
-                        <div class="regulation-meta">
-                            <span><i class="bi bi-calendar3"></i> 12 Jan 2023</span>
-                            <span><i class="bi bi-download"></i> 2.4k Unduhan</span>
-                            <span class="regulation-status regulation-status--revoked">DICABUT</span>
-                        </div>
-                    </div>
-                    <a href="<?= Url::to(['dokumen/index']) ?>" class="regulation-action">
-                        <i class="bi bi-clock-history"></i> Lihat Riwayat
-                    </a>
-                </article>
-
+                        <a href="<?= Url::to(['dokumen/index']) ?>" class="regulation-action">Buka Katalog</a>
+                    </article>
+                <?php endif; ?>
             </div>
         </div>
     </section>

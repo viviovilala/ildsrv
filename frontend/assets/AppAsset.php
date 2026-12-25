@@ -32,6 +32,7 @@ class AppAsset extends AssetBundle
         ['css/document-detail.css', 'appendTimestamp' => true],
         ['css/catalog-fix.css', 'appendTimestamp' => true],
         ['css/ai-workspace.css', 'appendTimestamp' => true], // registered: AI workspace styles
+        ['css/contrast-polish.css', 'appendTimestamp' => true],
     ];
 
     public $js = [
