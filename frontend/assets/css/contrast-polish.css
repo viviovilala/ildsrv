@@ -1,0 +1,454 @@
+/* ==========================================================================
+   JDIH UPNVJT — WCAG AA+ CONTRAST, VISIBILITY & RESPONSIVE POLISH
+   Loaded last in AppAsset so high-contrast typography, accessible states,
+   and mobile responsiveness win cleanly across every frontend route.
+   ========================================================================== */
+
+:root {
+    --jdih-text: #111A14;
+    --jdih-ink: #111A14;
+    --jdih-muted: #3F4D44;
+    --color-text-dark: #111A14;
+    --color-text-muted: #3F4D44;
+    --mm-primary: #174B2B;
+    --mm-primary-soft: #E8F0E9;
+    --mm-primary-icon: #D6E5DB;
+    --mm-text: #111A14;
+    --mm-text-muted: #3F4D44;
+}
+
+body {
+    color: #111A14;
+}
+
+.jdih-ai {
+    --ws-text: #111A14;
+    --ws-muted: #3F4D44;
+}
+
+/* 1. High-contrast placeholders across all forms (search, catalog, AI, login, mobile) */
+input::placeholder,
+textarea::placeholder,
+.form-control::placeholder,
+.jdih-ai .ai-composer .form-control::placeholder,
+.dokumen-index-wrapper .dokumen-search-input::placeholder,
+.catalog-toolbar__form input::placeholder,
+.catalog-filter input::placeholder,
+.mobile-nav-search__input::placeholder,
+.jdih-header-search input::placeholder,
+.search-landing-container .search-input::placeholder {
+    color: #47554B !important;
+    opacity: 1 !important;
+}
+
+.search-landing-container .search-input {
+    color: #111A14 !important;
+}
+
+/* 2. Muted / secondary text contrast (>= 7:1 on white/ivory) */
+.text-muted,
+.doc-list-stats,
+.catalog-results__bar,
+.catalog-doc-card p,
+.catalog-doc-card__meta,
+.document-detail-hero p,
+.document-info-card dt,
+.document-related-card p,
+.document-history-card li span,
+.news-card p,
+.news-card__date,
+.news-card__foot,
+.jdih-news-page .news-card__date,
+.jdih-news-page .news-card__excerpt,
+.jdih-news-page .news-card__author,
+.jdih-news-page .news-sort,
+.jdih-news-detail__meta,
+.berita-view__breadcrumb,
+.berita-article__date,
+.home-stat span,
+.collection-desc,
+.regulation-meta,
+.news-strip__subtitle,
+.news-home-card__date,
+.news-home-card__excerpt {
+    color: #3F4D44;
+}
+
+.home-collection-card--main .collection-desc {
+    color: rgba(255, 255, 255, 0.92) !important;
+}
+
+.home-collection-card--journal .collection-desc {
+    color: #2A2408 !important;
+}
+
+/* 3. Readable minimum micro-typography (>= 12px) */
+.jdih-news-page .news-hero__label,
+.jdih-news-page .news-card__badge,
+.jdih-news-page .news-card__date,
+.jdih-news-page .news-card__author,
+.jdih-news-page .news-card__detail,
+.jdih-news-page .news-chip,
+.jdih-news-page .news-sort,
+.jdih-news-page .news-pagination .page-link,
+.jdih-news-detail__category,
+.catalog-doc-card__status,
+.jdih-ai .ai-source__id,
+.regulation-badge,
+.regulation-meta,
+.regulation-status,
+.regulation-action,
+.news-home-card__date,
+.news-read-more,
+.jdih-footer__wordmark small {
+    font-size: 12px !important;
+}
+
+.jdih-news-page .news-card__excerpt,
+.news-home-card__excerpt {
+    font-size: 13.5px !important;
+    line-height: 1.55 !important;
+}
+
+/* 4. Status badges & disabled pagination WCAG AA compliance */
+.jdih-doc-header-badge.status-berlaku,
+.catalog-doc-card__status,
+.regulation-status,
+.badge-success {
+    background: #E4F4EA !important;
+    color: #0F5328 !important;
+    border: 1px solid #B7DEC5 !important;
+}
+
+.jdih-doc-header-badge.status-tidak-berlaku,
+.catalog-doc-card__status.is-revoked,
+.regulation-status--revoked,
+.badge-danger {
+    background: #FCE8E6 !important;
+    color: #961B12 !important;
+    border: 1px solid #F3C2BD !important;
+}
+
+.jdih-doc-header-badge.status-proses,
+.badge-warning {
+    background: #FFF3D6 !important;
+    color: #6E4700 !important;
+    border: 1px solid #ECD293 !important;
+}
+
+.pagination .disabled .page-link,
+.news-grid-section .pagination .disabled .page-link,
+.jdih-news-page .news-pagination .page-item.disabled .page-link {
+    background: #EAECE7 !important;
+    color: #46524A !important;
+    border-color: #CFD5CC !important;
+    opacity: 1 !important;
+}
+
+/* 5. Hero overlays, breadcrumbs & links over dark green / campus photos */
+.catalog-page .catalog-hero > span,
+.jdih-ai .ai-hero__crumb,
+.jdih-subpage-crumb {
+    color: rgba(255, 255, 255, 0.94) !important;
+    font-size: 13px !important;
+    font-weight: 500;
+}
+
+.catalog-page .catalog-hero > span a,
+.jdih-ai .ai-hero__crumb a,
+.jdih-subpage-crumb a {
+    color: #FFD84D !important;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.catalog-page .catalog-hero > span a:hover,
+.jdih-ai .ai-hero__crumb a:hover,
+.jdih-subpage-crumb a:hover {
+    color: #FFFFFF !important;
+    text-decoration: underline;
+}
+
+.jdih-subpage-crumb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0 0 12px;
+}
+
+.jdih-rich-content {
+    color: #111A14;
+    font-size: 15.5px;
+    line-height: 1.75;
+}
+
+.jdih-rich-content h2,
+.jdih-rich-content h3,
+.jdih-rich-content h4 {
+    color: #10381F;
+    margin-top: 0;
+    margin-bottom: 14px;
+}
+
+.search-landing-container::after {
+    background: linear-gradient(90deg, rgba(11, 46, 22, 0.94) 0%, rgba(15, 52, 24, 0.82) 50%, rgba(16, 56, 31, 0.52) 100%) !important;
+}
+
+.jdih-news-page .news-hero__overlay {
+    background: linear-gradient(95deg, rgba(11, 46, 22, 0.96) 0%, rgba(11, 46, 22, 0.86) 52%, rgba(16, 56, 31, 0.62) 100%) !important;
+}
+
+.jdih-news-page .news-hero__excerpt,
+.contact-banner p,
+.jdih-ai .ai-hero p,
+.hero-brand .hero-instansi {
+    color: rgba(255, 255, 255, 0.95) !important;
+}
+
+/* 6. Footer emblem clean crop (hide dark-green wordmark at x >= 95 of 223px PNG) + crisp text */
+.jdih-footer__emblem {
+    width: 74px !important;
+    height: 36px !important;
+    overflow: hidden !important;
+    flex: 0 0 74px !important;
+}
+
+.jdih-footer__logo-img {
+    width: 174px !important;
+    height: 36px !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: fill !important;
+    object-position: left center !important;
+}
+
+.jdih-footer,
+.jdih-footer__desc,
+.jdih-footer__list a,
+.jdih-footer__contact-item,
+.jdih-footer__contact-item p,
+.jdih-footer__contact-item a,
+.jdih-footer__copyright {
+    color: #F0F5EE !important;
+    opacity: 1 !important;
+}
+
+.jdih-footer__wordmark small {
+    color: #FFD84D !important;
+}
+
+/* 7. Header & Mobile Hamburger Toggle */
+.mobile-nav-toggle {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    margin-left: 6px;
+    border: 1px solid #DCE3DB;
+    border-radius: 10px;
+    background: #F7F8F5;
+    color: #10381F;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.mobile-nav-toggle:hover,
+.mobile-nav-toggle:focus-visible {
+    background: #E8F0E9;
+    border-color: #174B2B;
+    color: #10381F;
+}
+
+@media (max-width: 991px) {
+    .jdih-public-nav,
+    .jdih-header-search {
+        display: none !important;
+    }
+
+    .jdih-login-link {
+        margin-left: auto;
+        padding: 9px 16px;
+        font-size: 13px;
+    }
+
+    .mobile-nav-toggle {
+        display: inline-flex !important;
+    }
+
+    /* Keep catalog filter accessible on mobile as collapsible disclosure */
+    .catalog-page .catalog-filter {
+        display: block !important;
+    }
+}
+
+/* 8. Catalog, Document Detail & Survey layout fixes */
+.catalog-filter__reset {
+    white-space: nowrap;
+}
+
+section.document-viewer {
+    padding: 0 !important;
+}
+
+.document-actions-card .document-ai-action {
+    display: inline-flex !important;
+    background: #F5CF57;
+    border: 1px solid #E2B834;
+    color: #10381F;
+}
+
+/* Yii2 / Bootstrap validation errors in unmistakable accessible red */
+.has-error .help-block,
+.help-block-error,
+.invalid-feedback,
+form .help-block {
+    color: #B42318 !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    margin-top: 6px;
+}
+
+/* Reserve clearance so floating widgets (a11y bottom-left, Tanya AI bottom-right) never cover buttons/charts */
+#main-content {
+    padding-bottom: 32px;
+}
+
+.jdih-footer__bottom {
+    padding-bottom: 84px !important;
+}
+
+/* 9. Fix Mobile News Grid collapse (win specificity against inline [data-news-id] !important rules) */
+@media (max-width: 767px) {
+    .jdih-news-page .news-grid-section .news-card-grid {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) !important;
+        grid-template-rows: auto !important;
+        gap: 16px !important;
+    }
+
+    .jdih-news-page .news-grid-section .news-card-grid > .news-card,
+    .jdih-news-page .news-grid-section .news-card-grid .news-card[data-news-id] {
+        grid-column: 1 / -1 !important;
+        grid-row: auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        width: 100% !important;
+        min-height: 0 !important;
+    }
+
+    .jdih-news-page .news-grid-section .news-card-grid .news-card[data-news-id="9004"] .news-card__image {
+        height: 190px !important;
+        min-height: 190px !important;
+    }
+
+    .jdih-news-page .news-card--featured .news-card__excerpt,
+    .jdih-news-page .news-card[data-news-id="9004"] .news-card__excerpt,
+    .jdih-news-page .news-card[data-news-id="9004"] .news-card__date {
+        color: rgba(255, 255, 255, 0.92) !important;
+    }
+}
+
+/* 10. Accessibility High-Contrast Mode (WCAG AAA 15:1 - 21:1 across all components) */
+html.a11y-high-contrast,
+html.a11y-high-contrast body,
+html.a11y-high-contrast #main-content,
+html.a11y-high-contrast .site-index,
+html.a11y-high-contrast .catalog-page,
+html.a11y-high-contrast .document-detail-page,
+html.a11y-high-contrast .jdih-ai,
+html.a11y-high-contrast .jdih-news-page,
+html.a11y-high-contrast .berita-view,
+html.a11y-high-contrast .jdih-login,
+html.a11y-high-contrast .jdih-login__form-wrap,
+html.a11y-high-contrast .koleksi-cards-section,
+html.a11y-high-contrast .home-stats,
+html.a11y-high-contrast .latest-regulations,
+html.a11y-high-contrast .news-strip {
+    background: #000000 !important;
+    color: #FFFFFF !important;
+}
+
+html.a11y-high-contrast .jdih-public-header,
+html.a11y-high-contrast .jdih-footer,
+html.a11y-high-contrast .card,
+html.a11y-high-contrast .catalog-doc-card,
+html.a11y-high-contrast .catalog-filter,
+html.a11y-high-contrast .document-detail-hero,
+html.a11y-high-contrast .document-info-card,
+html.a11y-high-contrast .document-related-card,
+html.a11y-high-contrast .document-history-card,
+html.a11y-high-contrast .document-viewer,
+html.a11y-high-contrast .document-viewer__toolbar,
+html.a11y-high-contrast .ai-panel,
+html.a11y-high-contrast .ai-composer,
+html.a11y-high-contrast .ai-doc,
+html.a11y-high-contrast .ai-source,
+html.a11y-high-contrast .ai-empty,
+html.a11y-high-contrast .news-card,
+html.a11y-high-contrast .news-card__body,
+html.a11y-high-contrast .news-filter,
+html.a11y-high-contrast .berita-article,
+html.a11y-high-contrast .contact-panel,
+html.a11y-high-contrast .home-collection-card,
+html.a11y-high-contrast .home-stat,
+html.a11y-high-contrast .regulation-item,
+html.a11y-high-contrast .news-home-card,
+html.a11y-high-contrast .a11y-widget__panel {
+    background: #0A0A0A !important;
+    color: #FFFFFF !important;
+    border: 2px solid #FFFFFF !important;
+    box-shadow: none !important;
+}
+
+html.a11y-high-contrast h1,
+html.a11y-high-contrast h2,
+html.a11y-high-contrast h3,
+html.a11y-high-contrast h4,
+html.a11y-high-contrast p,
+html.a11y-high-contrast span,
+html.a11y-high-contrast li,
+html.a11y-high-contrast dt,
+html.a11y-high-contrast dd,
+html.a11y-high-contrast label,
+html.a11y-high-contrast strong,
+html.a11y-high-contrast small,
+html.a11y-high-contrast time {
+    color: #FFFFFF !important;
+}
+
+html.a11y-high-contrast a,
+html.a11y-high-contrast .jdih-public-nav a,
+html.a11y-high-contrast .jdih-footer__list a {
+    color: #FFFF00 !important;
+}
+
+html.a11y-high-contrast .jdih-login-link,
+html.a11y-high-contrast .jdih-ai-float,
+html.a11y-high-contrast .a11y-widget__toggle,
+html.a11y-high-contrast .btn,
+html.a11y-high-contrast button,
+html.a11y-high-contrast .jdih-btn {
+    background: #000000 !important;
+    color: #FFFF00 !important;
+    border: 2px solid #FFFF00 !important;
+}
+
+html.a11y-high-contrast input,
+html.a11y-high-contrast select,
+html.a11y-high-contrast textarea,
+html.a11y-high-contrast .form-control,
+html.a11y-high-contrast .search-input-wrapper,
+html.a11y-high-contrast .jdih-header-search {
+    background: #000000 !important;
+    color: #FFFFFF !important;
+    border: 2px solid #FFFFFF !important;
+}
+
+html.a11y-high-contrast input::placeholder,
+html.a11y-high-contrast textarea::placeholder {
+    color: #D4D4D4 !important;
+}
