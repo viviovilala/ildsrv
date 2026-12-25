@@ -283,10 +283,16 @@ class DokumenController extends Controller
     public function actionJenis($id)
     {
         Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
-        if (!is_scalar($id) || !preg_match('/^[1-9][0-9]*$/D', (string) $id)) {
+        // Accept only positive decimal integers that fit the 32-bit integer
+        // column. Casting an arbitrarily long digit string saturates to
+        // PHP_INT_MAX and overflows the bound parameter. Input is NOT trimmed:
+        // surrounding whitespace is a malformed id and must be rejected.
+        $normalized = is_scalar($id) ? (string) $id : '';
+        $tooLarge = strlen($normalized) === 10 && strcmp($normalized, '2147483647') > 0;
+        if ($tooLarge || !preg_match('/^[1-9][0-9]{0,9}$/D', $normalized)) {
             return [];
         }
-        $rows = \frontend\models\DokumenHukum::find()->where(['parent_id' => (int) $id])->all();
+        $rows = \frontend\models\DokumenHukum::find()->where(['parent_id' => (int) $normalized])->all();
         $result = [];
         foreach ($rows as $branch) {
             $result[] = ['id' => $branch->id, 'name' => $branch->name];
