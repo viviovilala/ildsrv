@@ -143,3 +143,40 @@ attachments through `public.data_lampiran` cache + on-disk fallback).
 - Queued duplicates and personal-data access reviews in `catatan_verifikasi`; nothing deleted, no publication flag changed.
 - AI re-index of the corrected records is BLOCKED: the configured Ollama endpoint (`host.docker.internal:11434`) is unreachable from the AI service, so embedding cannot run. Existing historical `failed`/`OllamaError` index rows were left untouched (no fabricated embeddings).
 - Remaining blockers: Codeception infrastructure drift (suite configs migrated to Codeception 5 `actor:`; the remaining failures are environment limitations), backend authenticated visuals, and the host's missing `pdo_pgsql`.
+
+## Accessibility + authorization closure (2026-12-26)
+
+No user action needed for the executed scope. The items below were found by the
+new repeatable E2E suites and by the new authorization matrix; all are fixed
+and re-verified.
+
+| # | Item | Outcome | Evidence |
+|---|---|---|---|
+| U1 | Horizontal overflow at 360px | Fixed; the header kept its 30px desktop gap while brand + login pill + toggle no longer fit, pushing 27px of overflow. Gap tightens to 10px below 991px, brand may shrink, and the mobile toggle locks a 44x44 box (it was collapsing to 26px as a shrinkable flex item). | `frontend/assets/css/contrast-polish.css`; `testing/e2e/viewport-sweep.mjs` |
+| U2 | WCAG 2.2 AA target size | Fixed at source for the toggle (26px), footer social icons (34px), news chips (32-34px), AI mode pills (40px), login pill (38px), search button and card actions. Includes the inline `!important` sizes in `layouts/footer.php` and the inline mobile media query in `berita/index.php`. | same commit; 44x44 verified per viewport |
+| U3 | Contrast | 311 rendered text nodes across five pages measured; two muted date labels were below AA (4.31:1 and 3.96:1) and were darkened to 4.90:1 and 4.82:1. Current result: **0 of 311 below AA**. | `testing/e2e/contrast-check.mjs` |
+| U4 | Detail page secondary AI link | "Lihat Ringkasan AI" rendered as plain unstyled 16px text inside a metadata list; now uses the existing secondary button style. | `frontend/views/dokumen/view.php` |
+| U5 | `Dokumen::actionJenis` id overflow | The guard used `^[1-9][0-9]*$` only, so a long digit string passed, saturated to `PHP_INT_MAX` on cast and overflowed the 32-bit `document_type.parent_id` column (SQLSTATE 22003). Now accepts only 1..2147483647, does not trim (so `"1\n"` is rejected) and still fails closed before any query. | `frontend/controllers/DokumenController.php`; live: `id=1` → 200 with rows, `2147483648` / `9999999999999999999999` / `abc` / `0` → 200 `[]` |
+| U6 | RBAC authorization matrix | Added `tests/unit/RbacAuthorizationMatrixTest.php`: module-level backend `AccessControl` and its allow-list, RBAC roles/permissions/role links plus a synthetic assignment round-trip that is rolled back, POST-only contracts for destructive actions, Profile requiring an authenticated session, profile actions scoped to the session identity, upload extension/MIME allowlists and filename sanitisation, and the integer id boundary matrix. | 121 tests, 558 assertions, OK |
+| U7 | LXC script modes | The 16 scripts under `scripts/lxc` were committed 100644, so a fresh checkout could not run them. Now 100755; content and line endings unchanged (all LF, verified byte-wise). | `SELFTEST: 25 tests, 25 passed, 0 failed` in an isolated Debian 12 container |
+
+### Repeatable evidence scripts (`testing/e2e/`)
+- `viewport-sweep.mjs` — six viewports (1920x1080, 1440x900, 1280x720, 768x1024,
+  390x844, 360x800) x five pages, asserting HTTP status, splash dismissal, overlay
+  non-blocking, no horizontal overflow, at most one canonical tag, a single `h1`,
+  no console errors and 44px tap targets. Current result: **8 checks, 225 assertions, 0 failures**.
+- `splash-states.mjs` — normal, reduced-motion, storage-denied and no-JS. All pass
+  (reduced motion dismisses in ~741ms).
+- `contrast-check.mjs` — computed foreground/background ratio per rendered text node.
+- `backend-rbac.mjs` — authenticated backend probe. Requires
+  `JDIH_TEST_ADMIN_USER` / `JDIH_TEST_ADMIN_PASS`; no credential is stored in the repo,
+  and the test-account password was deliberately never recorded, so this probe is
+  **NOT RUN** here (anonymous access was verified: backend routes redirect 302 to login).
+
+### Still open (documented, not defects)
+- **LXC deploy/rollback drill**: NOT RUN — needs a separate Linux target. Script syntax,
+  read-only behaviour, plan mode and argument handling are covered by the container selftest.
+- **Backend authenticated visuals**: NOT RUN — no recorded test-account password.
+- **Host `pdo_pgsql`**: absent on host PHP 8.4, so DB-backed suites must run through
+  `testing/run-tests.ps1` (container). Dev-only; the container image has the driver.
+- **PR #4 / release branch**: not yet re-synced with this session's commits.
