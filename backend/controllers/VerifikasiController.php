@@ -21,6 +21,7 @@ use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
 use yii\web\UploadedFile;
+use backend\web\components\FileHelper;
 use yii\data\ActiveDataProvider;
 use yii\helpers\Json;
 use yii\base\UserException;
@@ -40,6 +41,10 @@ class VerifikasiController extends Controller
                 'class' => VerbFilter::className(),
                 'actions' => [
                     'delete' => ['POST'],
+                    'active' => ['POST'],
+                    'inactive' => ['POST'],
+                    'publish-view' => ['POST'],
+                    'unpublish-view' => ['POST'],
                 ],
             ],
         ];
@@ -288,95 +293,81 @@ class VerifikasiController extends Controller
         }
     }
 
-    public function actionInactive($id = null)
+    public function actionInactive($id)
     {
-        if ($id != null) {
-            $model = $this->findModel($id);
-            $model->is_publish = 0;
-            if ($model->save()) {
-                Yii::$app->session->setFlash('danger', 'Produk Hukum tidak  diverifikasi');
-                return $this->redirect(['index']);
-            } else {
-                Yii::error('Failed to unpublish document: ' . json_encode($model->getErrors()));
-            }
+        $model = $this->findModel($id);
+        $model->is_publish = 0;
+        if ($model->save(false)) {
+            Yii::$app->session->setFlash('danger', 'Produk Hukum tidak diverifikasi');
         } else {
-            $model = $this->findModel(\Yii::$app->user->identity->id);
-            $model->is_publish = 0;
-            if ($model->save()) {
-                Yii::$app->user->logout();
-                Yii::$app->session->setFlash('success', 'Account inactive');
-                return $this->goHome();
-            }
+            Yii::error('Failed to unpublish document: ' . json_encode($model->getErrors()));
         }
+        return $this->redirect(['index']);
     }
 
     /**
-     * Change is_publish user to Active
+     * Change is_publish document to Active (verified/published)
      * @param integer $id
+     * @param string|null $tahun
      * @return mixed
      */
-    public function actionActive($id, $tahun)
+    public function actionActive($id, $tahun = null)
     {
         $model = $this->findModel($id);
         $model->is_publish = 1;
-        $model->save();
+        $model->save(false);
 
-        switch ($model->tipe_dokumen) {
-            case (string)DokumenJdih::TYPE_PERATURAN:
+        $view = 'index';
+        switch ((string) $model->tipe_dokumen) {
+            case (string) DokumenJdih::TYPE_PERATURAN:
                 $view = 'peraturan';
                 break;
-            case (string)DokumenJdih::TYPE_MONOGRAFI:
+            case (string) DokumenJdih::TYPE_MONOGRAFI:
                 $view = 'monografi';
                 break;
-            case (string)DokumenJdih::TYPE_ARTIKEL:
+            case (string) DokumenJdih::TYPE_ARTIKEL:
                 $view = 'artikel';
                 break;
-            case (string)DokumenJdih::TYPE_PUTUSAN:
+            case (string) DokumenJdih::TYPE_PUTUSAN:
                 $view = 'putusan';
                 break;
         }
         Yii::$app->session->setFlash('success', 'Produk Hukum telah diverifikasi');
-        return $this->redirect([$view, 'id' => $model->id, 'tahun' =>$tahun]);
+        $route = [$view, 'id' => $model->id];
+        if ($tahun !== null && $tahun !== '') {
+            $route['tahun'] = $tahun;
+        }
+        return $this->redirect($route);
     }
 
-    /**
-     * Finds the DokumenJdih model based on its primary key value.
-     * If the model is not found, a 404 HTTP exception will be thrown.
-     * @param integer $id
-     * @return DokumenJdih the loaded model
-     * @throws NotFoundHttpException if the model cannot be found
-     */
     public function actionPublishView($id)
     {
-        /* @var $user User */
         $model = $this->findModel($id);
-        if ($model->is_publish == 0) {
+        if ((int) $model->is_publish === 0) {
             $model->is_publish = 1;
-            if ($model->save(false)) {
-                Yii::$app->session->setFlash('success', 'Dokumen Hukum Berhasil dipublish');
-                return $this->redirect(['view', 'id' => $id]);
-            } else {
+            if (!$model->save(false)) {
                 $errors = $model->firstErrors;
                 throw new UserException(reset($errors));
             }
+            Yii::$app->session->setFlash('success', 'Dokumen Hukum Berhasil dipublish');
         }
+        return $this->redirect(['view', 'id' => $id]);
     }
 
     public function actionUnpublishView($id)
     {
-        /* @var $user User */
         $model = $this->findModel($id);
-        if ($model->is_publish == 1) {
+        if ((int) $model->is_publish === 1) {
             $model->is_publish = 0;
-            if ($model->save(false)) {
-                Yii::$app->session->setFlash('success', 'Dokumen Berhasil dinonaktifkan');
-                return $this->redirect(['view', 'id' => $id]);
-            } else {
+            if (!$model->save(false)) {
                 $errors = $model->firstErrors;
                 throw new UserException(reset($errors));
             }
+            Yii::$app->session->setFlash('success', 'Dokumen Berhasil dinonaktifkan');
         }
+        return $this->redirect(['view', 'id' => $id]);
     }
+
     protected function findModel($id)
     {
         if (($model = DokumenJdih::findOne($id)) !== null) {

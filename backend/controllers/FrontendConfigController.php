@@ -9,6 +9,7 @@ use yii\web\Controller;
 use yii\web\NotFoundHttpException;
 use yii\filters\VerbFilter;
 use yii\web\UploadedFile;
+use backend\web\components\FileHelper;
 
 /**
  * BeritaController implements the CRUD actions for Berita model.
@@ -120,9 +121,17 @@ class FrontendConfigController extends Controller
 
             $image = UploadedFile::getInstance($model, 'isi_konfig');
             if (!empty($image)) {
-                $model->isi_konfig =  strtolower(preg_replace('/[^a-zA-Z0-9-_\.]/', '', $image->name));
+                $ext = strtolower((string) $image->extension);
+                if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'pdf'], true)) {
+                    $model->isi_konfig = $old_isi_konfig;
+                    Yii::$app->session->setFlash('danger', 'Format file konfigurasi harus JPG, PNG, WEBP, atau PDF.');
+                    return $this->render('upload', ['model' => $model]);
+                }
+                $model->isi_konfig = FileHelper::sanitizeFilename($image->name);
                 $path = Yii::getAlias('@common') . '/dokumen/' . $model->isi_konfig;
                 $image->saveAs($path);
+            } else {
+                $model->isi_konfig = $old_isi_konfig;
             }
 
             if ($model->save()) {

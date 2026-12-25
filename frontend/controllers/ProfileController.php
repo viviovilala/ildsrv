@@ -1,20 +1,36 @@
 <?php
 
-
 namespace frontend\controllers;
 
 use Yii;
-
 use backend\models\Circulation;
 use backend\models\Member;
 use backend\models\CirculationSearch;
 use yii\data\ActiveDataProvider;
 use yii\web\UploadedFile;
+use yii\web\NotFoundHttpException;
 use backend\web\components\FileHelper;
 use yii\filters\AccessControl;
 
 class ProfileController extends \yii\web\Controller
 {
+    private const ALLOWED_PROFILE_ATTRIBUTES = [
+        'member_name',
+        'gender',
+        'birth_date',
+        'member_address',
+        'member_email',
+        'postal_code',
+        'inst_name',
+        'phone_number',
+        'fax_number',
+        'member_notes',
+    ];
+
+    private const ALLOWED_IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp'];
+    private const ALLOWED_IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'];
+    private const MAX_IMAGE_BYTES = 2097152; // 2 MiB
+
     public function behaviors()
     {
         return [
@@ -37,7 +53,7 @@ class ProfileController extends \yii\web\Controller
 
     public function actionPeminjaman()
     {
-        $searchModel = new CirculationSearch(['id' => \Yii::$app->user->identity->id, 'status' => 0]);
+        $searchModel = new CirculationSearch(['member_id' => \Yii::$app->user->identity->id, 'status' => 0]);
 
         $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
         $model = Circulation::find()->where(['member_id' => \Yii::$app->user->identity->id, 'status' => 1])->all();
@@ -46,16 +62,15 @@ class ProfileController extends \yii\web\Controller
         return $this->render('index-peminjaman', ['model' => $model, 'model2' => $model2]);
     }
 
-
     public function actionProfile()
     {
         $model = Member::find()->where(['id' => \Yii::$app->user->identity->id])->one();
         $dataProvider = new ActiveDataProvider([
-            'query' => Circulation::find()->where(['id' => \Yii::$app->user->identity->id, 'status' => 1]),
+            'query' => Circulation::find()->where(['member_id' => \Yii::$app->user->identity->id, 'status' => 1]),
             'pagination' => ['pageSize' => 10]
         ]);
         if (!empty($model)) {
-            return $this->render('profile', ['model' => $model, 'dataProvider' => $dataProvider,]);
+            return $this->render('profile', ['model' => $model, 'dataProvider' => $dataProvider]);
         } else {
             return $this->render('profile2');
         }
@@ -64,49 +79,81 @@ class ProfileController extends \yii\web\Controller
     public function actionUpdate($id)
     {
         $model = Member::find()->where(['id' => \Yii::$app->user->identity->id])->one();
+        if ($model === null) {
+            throw new NotFoundHttpException('Profil member tidak ditemukan.');
+        }
+
         $old_image = $model->member_image;
 
-        if ($model->load(Yii::$app->request->post())) {
-            $image = UploadedFile::getInstance($model, 'member_image');
-            if (!empty($image)) {
-                $model->member_image = FileHelper::sanitizeFilename($image->name);
-                $path = Yii::getAlias('@common') . '/dokumen/' . $model->member_image;
-                $image->saveAs($path);
-            }else{
-                $model->member_image=$old_image;
+        if (Yii::$app->request->isPost) {
+            // Restrict mass assignment to safe profile fields only; never allow
+            // overwriting status, password_hash, auth_key, member_type_id, or username.
+            $posted = Yii::$app->request->post($model->formName(), []);
+            if (is_array($posted)) {
+                $safeData = array_intersect_key($posted, array_flip(self::ALLOWED_PROFILE_ATTRIBUTES));
+                $model->setAttributes($safeData, true);
             }
 
-            if ($model->save()){
+            $image = UploadedFile::getInstance($model, 'member_image');
+            $targetPath = null;
+            if (!empty($image)) {
+                $ext = strtolower((string) $image->extension);
+                $imageInfo = is_file($image->tempName) ? @getimagesize($image->tempName) : false;
+                $mime = is_array($imageInfo) && isset($imageInfo['mime']) ? strtolower((string) $imageInfo['mime']) : '';
 
+                if (
+                    !in_array($ext, self::ALLOWED_IMAGE_EXTENSIONS, true)
+                    || !in_array($mime, self::ALLOWED_IMAGE_MIMES, true)
+                    || (int) $image->size <= 0
+                    || (int) $image->size > self::MAX_IMAGE_BYTES
+                ) {
+                    $model->member_image = $old_image;
+                    $model->addError('member_image', 'Foto profil harus berupa gambar JPG, PNG, atau WEBP maksimal 2 MB.');
+                    return $this->render('update-member', ['model' => $model]);
+                }
 
-            Yii::$app->session->setFlash('success', 'Data Member berhasil diubah');
-            return $this->redirect(['profile', 'id' => $model->id]);
-        } 
-        }else {
+                $safeName = FileHelper::sanitizeFilename('member-' . (int) $model->id . '-' . bin2hex(random_bytes(8)) . '.' . $ext);
+                $model->member_image = $safeName;
+                $targetPath = Yii::getAlias('@common') . '/dokumen/' . $safeName;
+            } else {
+                $model->member_image = $old_image;
+            }
+
+            if ($model->validate()) {
+                if (!empty($image) && $targetPath !== null && !$image->saveAs($targetPath)) {
+                    $model->member_image = $old_image;
+                    $model->addError('member_image', 'Gagal menyimpan foto profil.');
+                    return $this->render('update-member', ['model' => $model]);
+                }
+
+                if ($model->save(false)) {
+                    Yii::$app->session->setFlash('success', 'Data Member berhasil diubah');
+                    return $this->redirect(['profile', 'id' => $model->id]);
+                }
+            }
+
             return $this->render('update-member', [
                 'model' => $model,
             ]);
         }
-    }  
+
+        return $this->render('update-member', [
+            'model' => $model,
+        ]);
+    }
 
     public function actionPassword($id)
     {
         $model = Member::find()->where(['id' => \Yii::$app->user->identity->id])->one();
+        if ($model === null) {
+            throw new NotFoundHttpException('Profil member tidak ditemukan.');
+        }
 
         // Snapshot the STORED hash before load(), because $model->password_hash
-        // is the attribute the new plaintext is bound to. If load() runs first it
-        // overwrites password_hash with the submitted new password, and a later
-        // validatePassword($current, $model->password_hash) would then compare the
-        // current password against attacker-controlled plaintext instead of the
-        // real bcrypt hash (raising "Hash is invalid" on every attempt and
-        // breaking the change outright).
+        // is the attribute the new plaintext is bound to.
         $currentHash = (string) $model->password_hash;
 
         if ($model->load(Yii::$app->request->post())) {
-            // Re-authenticate: a credential change must prove knowledge of the
-            // current password (defends a hijacked session from silently taking
-            // over the account). The plaintext arrives in a dedicated POST field,
-            // never persisted to the model.
             $current = (string) Yii::$app->request->post('current_password', '');
             if ($current === '' || $currentHash === '' || !Yii::$app->security->validatePassword($current, $currentHash)) {
                 $model->addError('password_hash', 'Password saat ini salah.');
@@ -115,18 +162,9 @@ class ProfileController extends \yii\web\Controller
 
             $newPlaintext = (string) $model->password_hash;
             $model->password_hash = Yii::$app->security->generatePasswordHash($newPlaintext);
-            // Rotate the auth key in the same save so any outstanding
-            // "remember me" cookie for this account stops validating.
             $model->generateAuthKey();
 
             if ($model->save()) {
-                // The auth key was rotated above, so any outstanding "remember
-                // me" cookie for this account (another device / stolen cookie)
-                // stops validating on its next request. The current session
-                // remains valid for this request; the member re-authenticates
-                // normally afterwards. No re-login() is issued so we do not
-                // immediately mint a fresh long-lived cookie.
-
                 Yii::$app->session->setFlash('success', 'Password Member berhasil diubah');
                 return $this->redirect(['profile', 'id' => $model->id]);
             }

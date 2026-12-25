@@ -283,7 +283,10 @@ class DokumenController extends Controller
     public function actionJenis($id)
     {
         Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
-        $rows = \frontend\models\DokumenHukum::find()->where(['parent_id' => $id])->all();
+        if (!is_scalar($id) || !preg_match('/^[1-9][0-9]*$/D', (string) $id)) {
+            return [];
+        }
+        $rows = \frontend\models\DokumenHukum::find()->where(['parent_id' => (int) $id])->all();
         $result = [];
         foreach ($rows as $branch) {
             $result[] = ['id' => $branch->id, 'name' => $branch->name];
