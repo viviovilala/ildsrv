@@ -369,7 +369,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
     display:flex;
     flex-wrap:wrap;
     gap:12px;
-    color:#747c73;
+    color:#6b736a;
     font-size:.65rem;
 }
 .regulation-status{
@@ -436,7 +436,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
     object-fit:cover;
 }
 .news-home-card__body{padding:15px 17px 17px;}
-.news-home-card__date{color:#7b8278;font-size:.66rem;}
+.news-home-card__date{color:#6d746b;font-size:.66rem;}
 .news-home-card__title{
     margin:8px 0;
     font-family:Georgia,"Times New Roman",serif;

@@ -245,6 +245,9 @@ textarea::placeholder,
     justify-content: center;
     width: 44px;
     height: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    flex: 0 0 44px;
     padding: 0;
     margin-left: 6px;
     border: 1px solid #DCE3DB;
@@ -254,6 +257,7 @@ textarea::placeholder,
     font-size: 24px;
     line-height: 1;
     cursor: pointer;
+    box-sizing: border-box;
 }
 
 .mobile-nav-toggle:hover,
@@ -273,10 +277,118 @@ textarea::placeholder,
         margin-left: auto;
         padding: 9px 16px;
         font-size: 13px;
+        /* WCAG 2.2 AA target size: the login pill rendered 38px tall. */
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    /* The header row keeps a 30px gap from the desktop layout. At <=360px the
+       brand (170px) + login pill (75px) + toggle (44px) + gaps no longer fit and
+       push ~27px of horizontal overflow. Tighten the gap on small screens. */
+    .jdih-public-header__inner {
+        gap: 10px;
+    }
+
+    /* The brand is a single logo image; allow it to shrink before the controls do. */
+    .jdih-brand {
+        min-width: 0;
+        flex-shrink: 1;
+    }
+
+    .jdih-brand img {
+        max-width: 100%;
+        height: auto;
+    }
+
+    /* Secondary controls measured below the 44px minimum on small viewports. */
+    .search-btn,
+    .btn.search-btn {
+        min-height: 44px;
+        min-width: 44px;
+    }
+
+    .news-chips button,
+    .news-chip,
+    .news-sort {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .jdih-public-nav .nav-link,
+    .nav-link {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    /* Card actions, footer social icons and the AI chips are standalone
+       controls and must meet the 44px target. Selectors mirror the specificity
+       used by the component stylesheets so the override wins. */
+    .regulation-action,
+    .catalog-doc-card__download,
+    .catalog-doc-card__detail,
+    .home-section-link,
+    .news-read-more,
+    .jdih-btn,
+    .jdih-ai .ai-chip,
+    .ai-chip {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .jdih-footer__social-link {
+        min-width: 44px;
+        min-height: 44px;
+        width: 44px;
+        height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .jdih-news-page .news-chip,
+    .jdih-news-page .news-sort,
+    .jdih-news-page .news-chips button,
+    .news-card__detail {
+        min-height: 44px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+    }
+
+    /* The brand is a logo link; keep its natural visual size but give the
+       anchor a 44px minimum hit area via padding. */
+    .jdih-brand {
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    /* Inline text links inside prose keep their natural size; the 44px minimum
+       applies to standalone controls, not to links embedded in sentences. */
+    .jdih-article-body a,
+    .document-detail-body a,
+    p a {
+        min-height: 0;
     }
 
     .mobile-nav-toggle {
         display: inline-flex !important;
+        /* The header is a space-between flex row; without an explicit flex-basis the
+           button shrinks to its icon width (~26px) and pushes 9px of horizontal
+           overflow at 360px. Lock the 44x44 tap target and forbid shrinking. */
+        flex: 0 0 44px;
+        width: 44px;
+        min-width: 44px;
+        max-width: 44px;
+        box-sizing: border-box;
     }
 
     /* Keep catalog filter accessible on mobile as collapsible disclosure */

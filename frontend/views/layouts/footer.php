@@ -193,10 +193,10 @@ $yupiAvatarUrl = $yupiAvatarUrl ?? '';
     align-items: center !important;
     justify-content: center !important;
 
-    width: 34px !important;
-    height: 34px !important;
-    min-width: 34px !important;
-    max-width: 34px !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    max-width: 44px !important;
 
     padding: 0 !important;
 

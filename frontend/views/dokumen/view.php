@@ -1095,7 +1095,7 @@ CSS
 
                                     <?php else: ?>
 
-                                        <?= Html::a('Lihat Ringkasan AI', ['/ai/index', 'id' => $model->id, 'mode' => 'summary']) ?>
+                                        <?= Html::a('Lihat Ringkasan AI', ['/ai/index', 'id' => $model->id, 'mode' => 'summary'], ['class' => 'jdih-btn jdih-btn--secondary jdih-btn--sm']) ?>
 
                                     <?php endif; ?>
 

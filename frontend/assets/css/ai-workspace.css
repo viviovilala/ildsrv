@@ -133,7 +133,8 @@
     display: inline-flex;
     align-items: center;
     gap: 7px;
-    min-height: 40px;
+    /* WCAG 2.2 AA target size (was 40px). */
+    min-height: 44px;
     padding: 8px 14px;
     border: 1px solid var(--ws-border);
     border-radius: 9px;
