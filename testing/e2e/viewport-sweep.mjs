@@ -122,6 +122,46 @@ try {
                 record(view, page, 'tap-targets', small.length === 0, small.length ? small.slice(0, 6).join(' | ') : 'all >=44px');
             }
 
+            // The fixed Tanya AI control must not cover text or icons. It is a
+            // 44x44 circle from 900px down, but it was once a 127px pill there
+            // and covered the third homepage statistic tile.
+            const covered = await tab.evaluate(() => {
+                const fl = document.querySelector('.jdih-ai-float');
+                if (!fl) return [];
+                const f = fl.getBoundingClientRect();
+                const hits = [];
+                const overlaps = (b) => Math.max(0, Math.min(f.x + f.width, b.x + b.width) - Math.max(f.x, b.x)) > 0
+                    && Math.max(0, Math.min(f.y + f.height, b.y + b.height) - Math.max(f.y, b.y)) > 0;
+
+                const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                let node;
+                while ((node = walker.nextNode())) {
+                    const text = node.textContent.trim();
+                    if (!text) continue;
+                    const el = node.parentElement;
+                    if (!el || el.closest('.jdih-ai-float, .jdih-splash, .mobile-nav, script, style')) continue;
+                    const cs = getComputedStyle(el);
+                    if (cs.visibility === 'hidden' || cs.display === 'none' || cs.opacity === '0') continue;
+                    const range = document.createRange();
+                    range.selectNodeContents(node);
+                    for (const box of range.getClientRects()) {
+                        if (box.width >= 2 && box.height >= 2 && overlaps(box)) {
+                            hits.push('text "' + text.slice(0, 30) + '"');
+                        }
+                    }
+                }
+                document.querySelectorAll('i, .home-stat i').forEach((el) => {
+                    if (el.closest('.jdih-ai-float')) return;
+                    const b = el.getBoundingClientRect();
+                    if (b.width >= 4 && b.height >= 4 && overlaps(b)) {
+                        hits.push('icon ' + (el.className || '').toString().slice(0, 40));
+                    }
+                });
+                return [...new Set(hits)];
+            });
+            record(view, page, 'float-hides-nothing', covered.length === 0,
+                covered.length ? covered.slice(0, 4).join(' | ') : 'clear');
+
             record(view, page, 'no-console-errors', consoleErrors.length === 0,
                 consoleErrors.slice(0, 3).join(' | ') || 'clean');
 

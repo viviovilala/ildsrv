@@ -566,10 +566,26 @@ $yupiAvatarUrl = $yupiAvatarUrl ?? '';
         margin-top: 30px !important;
     }
 
+}
+
+
+/* =========================================================
+   FLOATING TANYA AI CONTROL
+   The icon-only circle starts at 900px, not 700px. Between 701px and
+   900px the labelled pill (about 127px wide) floated over the third
+   statistic tile, which is a three-column grid until 700px, so the
+   mascot sat on top of the tile icon. Collapsing to a 44x44 circle here
+   keeps the control clear of the content and keeps a full touch target.
+   ========================================================= */
+
+@media (max-width: 900px) {
+
     .jdih-ai-float {
         right: calc(16px + env(safe-area-inset-right, 0px)) !important;
-        /* Clear the 44px back-to-top control above it (44 + 22 + gap). */
-        bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+        /* Clear the 44px back-to-top control above it (44 + 22 + gap).
+           88px also keeps the circle above the "Lihat Detail" button at the
+           bottom of a catalogue card, which would otherwise be clipped. */
+        bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
         min-height: 44px !important;
         /* Circle: 44x44 touch target; the word label is not shown and the
            aria-label "Buka Tanya AI" names the control for everyone. */
