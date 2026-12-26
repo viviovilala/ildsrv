@@ -11,7 +11,15 @@ _DOC_FIELDS = """
     d.id AS document_id, d.judul AS title, d.nomor_peraturan AS number,
     d.tahun_terbit AS year, d.status AS legal_status, dt.name AS type_name,
     d.siridum_id,
-    (EXISTS (SELECT 1 FROM public.data_lampiran dl WHERE dl.id_dokumen = d.id)
+    -- has_file must mirror what the site can actually serve. An annex whose
+    -- akses_lampiran/pembatasan_lampiran is not public is withheld by
+    -- /dokumen/download, so a document carrying only restricted annexes must
+    -- not advertise a file. Without the access predicate this flag was true
+    -- for documents whose download returns 404.
+    (EXISTS (SELECT 1 FROM public.data_lampiran dl
+             WHERE dl.id_dokumen = d.id
+               AND COALESCE(NULLIF(dl.akses_lampiran, ''), 'public') IN ('public', 'terbuka')
+               AND COALESCE(NULLIF(dl.pembatasan_lampiran, ''), 'public') IN ('public', 'terbuka'))
      OR EXISTS (SELECT 1 FROM public.jdih_siridum_state s2
                 WHERE s2.document_id = d.id AND s2.pdf_sha256 IS NOT NULL)) AS has_file
 """
