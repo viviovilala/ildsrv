@@ -27,7 +27,7 @@ class UserController extends Controller
                 'actions' => [
                     'delete' => ['POST'],
                     'bulkdelete' => ['POST'],
-                    'create' => ['POST'],
+                    'create' => ['GET', 'POST'],
                 ],
             ],
         ];

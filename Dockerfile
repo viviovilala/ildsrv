@@ -30,6 +30,7 @@ RUN apk add --no-cache \
     icu-dev \
     icu \
     icu-libs \
+    curl-dev \
     postgresql-dev \
     gcc \
     make \
@@ -43,11 +44,13 @@ RUN curl -L -o /tmp/s6-overlay-noarch.tar.xz https://github.com/just-containers/
     && rm /tmp/s6-overlay-*.tar.xz
 
 # Install PHP extensions
-RUN docker-php-ext-install -j$(nproc) \
+RUN docker-php-ext-configure gd --with-freetype --with-jpeg \
+    && docker-php-ext-install -j$(nproc) \
     pdo \
     pdo_mysql \
     pdo_pgsql \
     pgsql \
+    curl \
     zip \
     gd \
     intl \
@@ -76,11 +79,13 @@ RUN mkdir -p /var/www/runtime \
     && mkdir -p /var/www/backend/web/uploads \
     && mkdir -p /var/www/frontend/web/assets \
     && mkdir -p /var/www/frontend/web/uploads \
+    && mkdir -p /var/www/common/dokumen \
     && chown -R www-data:www-data /var/www \
     && chmod -R 755 /var/www \
     && chmod -R 775 /var/www/runtime \
     && chmod -R 775 /var/www/console/runtime \
     && chmod -R 775 /var/www/backups \
+    && chmod -R 775 /var/www/common/dokumen \
     && chmod -R 775 /var/www/backend/web/assets \
     && chmod -R 775 /var/www/frontend/web/assets
 
@@ -104,6 +109,13 @@ RUN printf '#!/bin/sh\nexec php-fpm\n' > /etc/s6-overlay/s6-rc.d/php-fpm/run \
 RUN printf '#!/bin/sh\nexec nginx -g "daemon off;"\n' > /etc/s6-overlay/s6-rc.d/nginx/run \
     && chmod 755 /etc/s6-overlay/s6-rc.d/nginx/run \
     && echo 'longrun' > /etc/s6-overlay/s6-rc.d/nginx/type
+
+RUN printf '%s\n' \
+    'upload_max_filesize=20M' \
+    'post_max_size=25M' \
+    'max_file_uploads=20' \
+    'max_execution_time=120' \
+    > /usr/local/etc/php/conf.d/ildis-uploads.ini
 
 # Register services in the default user bundle so they start on boot
 RUN touch /etc/s6-overlay/s6-rc.d/user/contents.d/php-fpm \

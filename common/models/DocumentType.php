@@ -59,13 +59,8 @@ class DocumentType extends ActiveRecord
      */
     public function descendantTypeIds(): array
     {
-        $ids = [$this->id];
-        $children = static::find()->where(['parent_id' => $this->id])->all();
-        foreach ($children as $child) {
-            $ids = array_merge($ids, $child->descendantTypeIds());
-        }
-
-        return $ids;
+        $visited = [];
+        return $this->collectDescendantTypeIds($visited);
     }
 
     /**
@@ -73,10 +68,47 @@ class DocumentType extends ActiveRecord
      */
     public function descendantTypeNames(): array
     {
+        $visited = [];
+        return $this->collectDescendantTypeNames($visited);
+    }
+
+    /**
+     * Traverse malformed or cyclic legacy hierarchies without recurring forever.
+     *
+     * @param array<int, true> $visited
+     * @return int[]
+     */
+    private function collectDescendantTypeIds(array &$visited): array
+    {
+        $id = (int) $this->id;
+        if (isset($visited[$id])) {
+            return [];
+        }
+        $visited[$id] = true;
+
+        $ids = [$id];
+        foreach (static::find()->where(['parent_id' => $id])->all() as $child) {
+            $ids = array_merge($ids, $child->collectDescendantTypeIds($visited));
+        }
+
+        return $ids;
+    }
+
+    /**
+     * @param array<int, true> $visited
+     * @return string[]
+     */
+    private function collectDescendantTypeNames(array &$visited): array
+    {
+        $id = (int) $this->id;
+        if (isset($visited[$id])) {
+            return [];
+        }
+        $visited[$id] = true;
+
         $names = [$this->name];
-        $children = static::find()->where(['parent_id' => $this->id])->all();
-        foreach ($children as $child) {
-            $names = array_merge($names, $child->descendantTypeNames());
+        foreach (static::find()->where(['parent_id' => $id])->all() as $child) {
+            $names = array_merge($names, $child->collectDescendantTypeNames($visited));
         }
 
         return $names;

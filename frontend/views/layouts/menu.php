@@ -70,37 +70,11 @@ $menuItems = [
 
     [
         'label' => 'Produk Hukum',
-        'url' => '#',
+        'url' => ['/dokumen/index'],
         'options' => [
-            'class' => 'dropdown mobile-menu-item',
+            'class' => 'mobile-menu-item',
         ],
-        'activateItems' => true,
-        'activeCssClass' => 'active',
-        'template' => $parentLinkTemplate('bi-folder2-open'),
-
-        'items' => [
-
-            [
-                'label' => 'Peraturan',
-                'url' => ['dokumen/peraturan'],
-            ],
-
-            [
-                'label' => 'Monografi',
-                'url' => ['dokumen/monografi'],
-            ],
-
-            [
-                'label' => 'Artikel/Majalah Hukum',
-                'url' => ['dokumen/artikel'],
-            ],
-
-            [
-                'label' => 'Putusan',
-                'url' => ['dokumen/putusan'],
-            ],
-
-        ],
+        'template' => $linkTemplate('bi-folder2-open'),
     ],
 
 
@@ -168,7 +142,7 @@ $menuItems = [
 
 
     [
-        'label' => 'Tentang',
+        'label' => 'Institusi',
 
         'url' => '#',
 

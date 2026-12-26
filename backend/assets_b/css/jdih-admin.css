@@ -181,7 +181,7 @@ body.login-page {
 
 .jdih-admin-login__copy {
     margin-top: 26px;
-    color: #7c8378;
+    color: #414b43;
     font-size: 13px;
     font-weight: 700;
     text-align: center;
@@ -421,7 +421,7 @@ body.skin-red,
 .jdih-admin-footer__brand p {
     max-width: 390px;
     margin: 0;
-    color: rgba(255, 255, 255, 0.76);
+    color: rgba(255, 255, 255, 0.92);
     font-size: 13px;
     line-height: 1.75;
 }
@@ -446,7 +446,7 @@ body.skin-red,
 .jdih-admin-footer__links a {
     display: block;
     margin: 0 0 11px;
-    color: rgba(255, 255, 255, 0.76);
+    color: rgba(255, 255, 255, 0.92);
     font-size: 13px;
     line-height: 1.5;
     text-decoration: none;
@@ -461,7 +461,7 @@ body.skin-red,
 
 .jdih-admin-footer__contact p {
     margin: 0;
-    color: rgba(255, 255, 255, 0.76);
+    color: rgba(255, 255, 255, 0.92);
     font-size: 13px;
     line-height: 1.7;
 }
@@ -479,7 +479,7 @@ body.skin-red,
     min-height: 58px;
     padding: 0 34px;
     border-top: 1px solid rgba(255, 255, 255, 0.13);
-    color: rgba(255, 255, 255, 0.58);
+    color: rgba(255, 255, 255, 0.88);
     font-size: 12px;
     line-height: 1.5;
 }
@@ -959,7 +959,7 @@ body.skin-red,
 
     margin-top: 3px;
 
-    color: #7c8378;
+    color: #414b43;
 
     font-size: 11px;
 }

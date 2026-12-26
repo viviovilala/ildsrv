@@ -10,6 +10,7 @@ use kartik\datecontrol\DateControl;
 ?>
 
 
+
 <?php $form = ActiveForm::begin([
             'layout' => 'horizontal',
             'options' => ['enctype' => 'multipart/form-data'],
@@ -26,6 +27,8 @@ use kartik\datecontrol\DateControl;
         ]); 
 ?>
     
+<?= $form->errorSummary($model) ?>
+
 <div class="box box-primary box-solid">
     <div class="box-header with-border">
         <b>Form Ubah Data Lampiran</b>

@@ -2,7 +2,6 @@ services:
 
   postgres:
     image: pgvector/pgvector:pg16
-    container_name: ildis_postgres
     restart: unless-stopped
 
     environment:
@@ -11,7 +10,7 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD:-ildis2024}
 
     ports:
-      - "5432:5432"
+      - "5433:5432"
 
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -27,15 +26,12 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-
-    container_name: ildis_app
-
     depends_on:
       postgres:
         condition: service_healthy
 
     ports:
-      - "8080:80"
+      - "8090:80"
 
     volumes:
       - runtime:/var/www/runtime
@@ -43,6 +39,15 @@ services:
       - ./frontend/controllers:/var/www/frontend/controllers
       - ./frontend/web/images/upnvjt-building.png:/var/www/images/upnvjt-building.png:ro
       - ./frontend/views:/var/www/frontend/views
+      # YUPI mascot artwork + boot/skeleton assets added for this release.
+      - ./frontend/assets/img:/var/www/frontend/assets/img
+      - ./frontend/assets/js:/var/www/frontend/assets/js
+      - ./frontend/assets/css/jdih-boot.css:/var/www/frontend/assets/css/jdih-boot.css
+      - ./frontend/assets/AppAsset.php:/var/www/frontend/assets/AppAsset.php
+      - ./frontend/assets/JdihUiAsset.php:/var/www/frontend/assets/JdihUiAsset.php
+      - ./frontend/assets/YupiAsset.php:/var/www/frontend/assets/YupiAsset.php
+      - ./common/assets:/var/www/common/assets
+      - ./common/widgets:/var/www/common/widgets
       - ./frontend/assets/css:/var/www/frontend/assets/css
       - ./backend/assets_b:/var/www/backend/assets_b:ro
       - ./backend/config:/var/www/backend/config:ro
@@ -53,7 +58,19 @@ services:
       - backend-assets:/var/www/backend/web/assets
       - frontend-assets:/var/www/frontend/web/assets
       - backend-uploads:/var/www/backend/web/uploads
+      # Preserve the existing host document directory across image rebuilds.
+      # The host directory must be writable by the PHP-FPM uid/gid (see scripts/set-safe-permissions.sh).
+      - ./common/dokumen:/var/www/common/dokumen
       - ./frontend/web/uploads/dokumen:/var/www/frontend/web/uploads/dokumen
+      # Persist editorial news imagery (hero + article photos) across rebuilds.
+      # Mounted at the nginx document root (/var/www) so URL /uploads/berita/...
+      # is served statically; the template checks the same physical path.
+      - ./frontend/web/uploads/berita:/var/www/uploads/berita
+      # Heritage design assets (campus wallpaper variants + kawung batik SVG).
+      # Baked into the image normally; bind-mounted so host edits take effect
+      # without a rebuild and survive container recreation.
+      - ./frontend/web/images/campus:/var/www/images/campus
+      - ./frontend/web/images/patterns:/var/www/images/patterns
       - ./docker/nginx/default.conf:/etc/nginx/http.d/default.conf:ro
       - ./.env:/var/www/.env:ro
 

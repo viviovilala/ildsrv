@@ -79,9 +79,7 @@ use yii\helpers\Url;
 
             <?= $form->field($model, 'tempat_terbit')->textInput(['placeholder' => 'tulis tempat penetapan', 'maxlength' => true])->label('Tempat Penetapan') ?>
 
-            <?php
-
-            $form->field($model, 'tanggal_penetapan')->widget(
+            <?= $form->field($model, 'tanggal_penetapan')->widget(
                 DateControl::classname(),
                 [
                     'type' => 'date',

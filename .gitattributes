@@ -1,0 +1,13 @@
+# Normalize line endings on checkout/commit (content unchanged for PHP, YAML, MD,
+# JSON and CSS). Windows-only batch scripts keep CRLF.
+* text=auto eol=lf
+
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets must not be touched by Git
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.gif binary
+*.zip binary

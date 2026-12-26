@@ -44,7 +44,7 @@ class DataLampiran extends \yii\db\ActiveRecord
     public function rules()
     {
         return [
-            [['id_dokumen'], 'required'],
+            [['id_dokumen', 'judul_lampiran'], 'required'],
             [['id_dokumen', 'status', 'integrasi', 'urutan'], 'integer'],
             [['created_at', 'updated_at'], 'safe'],
             [['judul_lampiran', 'url_lampiran', 'deskripsi_lampiran', 'fulltext', 'akses_lampiran', 'dokumen_lampiran', 'pembatasan_lampiran', '_created_by', '_updated_by'], 'string', 'max' => 255],
@@ -119,6 +119,6 @@ class DataLampiran extends \yii\db\ActiveRecord
     public function getUserInput($id)
     {
         $user = User::findOne($id);
-        return $user->username;
+        return $user === null ? '-' : $user->username;
     }
 }

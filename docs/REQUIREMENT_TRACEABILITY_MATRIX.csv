@@ -1,0 +1,46 @@
+Requirement,Category,Evidence,Status
+"Campus photo wallpaper (real UPNVJT asset)",Frontend,frontend/web/images/campus/*.jpg (from internal upnvjt-building.png 1024x683); hero on home/berita,PASS
+"Shaded kawung batik backdrop (right side)",Frontend,frontend/web/images/patterns/kawung-gold.svg; home .hero-kawung + informasi/produk/berita heroes, PASS
+"Green gradient over photo (not covering)",Frontend,linear-gradient(90deg,rgba(16,56,31,.95)->.34) on heroes, PASS
+"Kawung ornament on white/ivory backgrounds",Frontend,kawung-sage.svg at ~5% opacity on berita grid, tanya-ai, koleksi, footer, PASS
+"Typography system (h1 home/detail/card/body)",Frontend,catalog-fix.css tokens; home clamp 40-48 detail clamp(22,30) card 17-20 body 15-16, PASS
+"Compact hero Produk Hukum (<=170px)",Frontend,catalog-fix.css .catalog-hero padding 20px, PASS
+"Informasi contrast fix (white heading)",Frontend,catalog-fix.css .contact-banner h1 color #fff; eyebrow gold, PASS
+"Floating widget no overlap",Frontend,verified: AI FAB bottom 80 / back-to-top 44px / a11y left-bottom; mobile+desktop no overlap, PASS
+"Login page redesign",Frontend,frontend/views/site/login.php split layout + campus photo, PASS
+"Remove Tentang from nav + 301 redirect",Frontend,main.php navbar; SiteController::actionAbout redirect 301 to /site/kontak; verified 301, PASS
+"Berita real photos (no dummy)",Frontend,_data.php maps 5 real uploads/berita/*.jpeg; verified naturalWidth 480-1280, PASS
+"Berita campus wallpaper hero",Frontend,catalog-fix.css .news-hero__media::before campus-rektorat-desktop.jpg, PASS
+"ERR_CACHE_MISS fix (PRG)",AI, AiController::actionIndex Post/Redirect/Get via session flash; reload returns 200, PASS
+"CSRF protection preserved",AI, POST without token -> 400 (verified), PASS
+"AI uses local Ollama (qwen3:8b + embeddinggemma)",AI, ai-service /health models=[qwen3:8b embeddinggemma:latest]; 127.0.0.1:18010, PASS
+"Chat grounded with [S#] citations",AI, rag.chat verified: 652-char answer, [S1]/[S2] citations, semantic retrieval, PASS
+"Summary grounded",AI, rag.summary(5181) rendered no warning, PASS
+"Search hybrid (lexical+semantic)",AI, UI meta 'mode: hybrid leksikal 40 semantik 40', PASS
+"IR evaluation hybrid MRR/nDCG",AI, docs/IR_EVALUATION.md: hybrid MRR=0.75 nDCG@10=0.75 recall@5=0.75 on ildis_prod, PASS
+"IR known gaps documented",AI, queries 41/5183/5184 miss top5 (index coverage) - documented not fixed, PARTIAL
+"Admin login jdih_admin_test",Backend, login -> 302 /backend/site/index; dashboard renders; superadmin badge, PASS
+"Original admin (178) untouched",Backend, only jdih_admin_test credential rotated (container-only), PASS
+"CRUD edit form accessible (RBAC)",Backend, /backend/peraturan/update?id=4991 loads fields no 403, PASS
+"Verifikasi/Master Data/Akses Kontrol screens",Backend, screenshots backend-*.png; heritage-branded sidebar, PASS
+"PDF availability",Data, 11/5186 docs have binary (ids 5180-5190); /dokumen/preview?id=5181 -> 200 application/pdf, PARTIAL (data gap)
+"No DB/volume/original data modified",Safety, only sanctioned jdih.sync_worker session used for reclassify migration, PASS
+"Assets persist across rebuild",Deploy, bind-mounts uploads/berita + images/campus + images/patterns in docker-compose.yml, PASS
+"Desktop+mobile no horizontal overflow",QA, regression 13/13 pass (1440 + 390), PASS
+"Backup/restore test",Ops, binary pg_dump -Fc (5.7MB, 751 TOC); restored into temp DB: 5186 docs + 2 users match; temp DB dropped, PASS
+"OCR (tesseract ind+eng)",Ingest, /usr/bin/tesseract + pdftotext + pdftoppm present; langs ind+eng installed; ingest.py _ocr_pdf(), PASS
+"Document indexing (chunks+embeddings)",Ingest, jdih_ai_chunks: 1403 chunks, 1263 docs, 1403 with embedding @ 768-dims, PASS
+"HNSW vector index (cosine)",Ingest, idx_jdih_ai_chunks_embedding USING hnsw (embedding vector_cosine_ops), PASS
+"Lexical FTS + semantic pgvector + hybrid RRF",Ingest, retrieval.hybrid() used by /api/ai/search; measured in IR_EVALUATION.md, PASS
+"Performance (page load)",QA, all 5 key pages < 1s DCL; responsive campus srcset mobile 87KB, PASS
+"Security: no secrets committed, no HAROUTER runtime dep",Security, git ls-files only .env.example; git grep harouter in runtime source empty, PASS
+"Codeception unit tests (no-DB)",QA, DocumentSlugTest 7/7 + AppAssetVersioningTest 1/1 PASS; FeedExportFilterTest fixed for Postgres quotes, PASS
+"Codeception unit tests (DB-backed)",QA, 10 tests ERROR 'could not find driver': dev host PHP 8.4.12 lacks pdo_pgsql (container has it); recorded BLOCKED, BLOCKED
+"JDIHN feed integration",Integration, /feed/document.json + /feed/dokumen.json -> 200 application/json, 1263 items each, PASS
+"SIRIDUM live reachability",Integration, public.jdih_public_document_ids = 1263 docs; SiridumPublic::ids() drives public scope + AI search; verified, PASS
+"RBAC non-superadmin denial test",Backend, temp pustakawan probe user -> 403 on /backend/admin/assignment/index; superadmin allowed; probe user deleted after test, PASS
+"AI rate limiter admission (atomic)",Security,AiController::throttleAi single conditional upsert (fixed-window); sequential 1->2->3->4->5 then reject=0; 8 parallel workers against seed=1 -> 4 admitted / 4 rejected, counter stayed at 5; migration uq_ai_rate_limit_key applied, PASS
+"Document reconciliation: verified classifications/numbers from actual PDFs (5180-5190), Pedoman staged as draft 5191",Data,_jdih_backups/20261211-preimport + docs/TEST_REPORT.md, PASS
+"AI re-index of corrected records",AI,Ollama endpoint unreachable from AI service,BLOCKED
+"Backend authenticated visual acceptance",Backend,Requires authorized login,BLOCKED
+"Codeception suites",Testing,Codeception 5 config drift + environment limits,docs/TEST_REPORT.md

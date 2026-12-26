@@ -56,7 +56,7 @@ use kartik\grid\GridView;
                 'label' => 'File Dokumen',
                 'format' => 'html',
                 'value' => function ($data) {
-                    return Html::a($data->document_terkait, ['download', 'id' => $data->document_terkait], ['target' => '_blank']);
+                    return Html::a(Html::encode($data->document_terkait), ['download', 'id' => $data->id_dokumen, 'file' => $data->document_terkait], ['target' => '_blank']);
                 }
             ],
             [

@@ -14,8 +14,8 @@ class SurveyKepuasanForm extends Model
     public function rules(): array
     {
         return [
-            [['tingkat_kepuasan'], 'required'],
-            [['tingkat_kepuasan'], 'integer', 'min' => 1, 'max' => 5],
+            [['tingkat_kepuasan'], 'required', 'message' => 'Silakan pilih tingkat kepuasan terlebih dahulu.'],
+            [['tingkat_kepuasan'], 'integer', 'min' => 1, 'max' => 5, 'message' => 'Pilihan tingkat kepuasan tidak valid.'],
             [['isi'], 'string', 'max' => 1000],
             [['tingkat_kepuasan'], 'validateDailyLimit'],
         ];

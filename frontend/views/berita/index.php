@@ -140,10 +140,7 @@ if ($detailId > 0) {
             );
         }
 
-        $detailDate = date(
-            'd F Y',
-            strtotime($detailNews['tanggal'])
-        );
+        $detailDate = \common\components\DateHelper::formatIndonesian($detailNews['tanggal']);
         ?>
 
         <div class="jdih-news-page jdih-news-detail-page">
@@ -841,7 +838,8 @@ $dataProvider = new ArrayDataProvider([
     align-items: center;
     justify-content: center;
 
-    min-height: 34px;
+    /* WCAG 2.2 AA target size (was 34px). */
+    min-height: 44px;
 
     padding: 8px 17px;
 
@@ -1606,7 +1604,8 @@ $dataProvider = new ArrayDataProvider([
     }
 
     .jdih-news-page .news-chip {
-        min-height: 32px;
+        /* WCAG 2.2 AA target size: keep 44px on small screens too. */
+        min-height: 44px;
         padding: 7px 12px;
         font-size: 10px;
     }
