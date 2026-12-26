@@ -1,12 +1,84 @@
 # LAPORAN AKHIR ACCEPTANCE - JDIH UPNVJT
 
-Tanggal pembaruan terakhir: 2026-12-20
-Target kerja: `C:\laragon\www\ildis_prod`
-Commit akhir: `ed150f3` (master, lokal)
+Tanggal pembaruan terakhir: 2026-12-26
+Target kerja: worktree `integration-2026-12-26` (branch `integration/release-2026-12-26`)
+Commit akhir: `826c7e1` (sebelum pembaruan dokumen ini)
 Deployment uji: `http://127.0.0.1:18080` (container `ildis-prod-app`)
+Stack acceptance terisolasi: `http://127.0.0.1:18082` (container `jdih-acceptance-app-1`)
 
 Status yang dipakai: **PASS**, **FAIL**, **BLOCKED**, **NOT RUN**,
 **NOT APPLICABLE**, **PARTIAL**. PASS hanya diklaim bila ada bukti nyata.
+
+## Pembaruan 2026-12-26 (putaran akhir: CI, auth backend, AI/IR/RAG, drill LXC)
+
+Ringkasan jujur putaran ini. Semua angka di bawah berasal dari eksekusi nyata
+hari ini; tidak ada yang diperkirakan.
+
+| Area | Bukti | Status |
+|---|---|---|
+| CI GitHub (PR #4) | `release` lulus 20s; `build-and-push` lulus 26m05s (image multi-arch); `docker` `skipping` sesuai desain (tidak dipicu untuk PR) | PASS |
+| Acceptance backend terautentikasi | Stack terisolasi (DB sendiri, port 5434; app port 18082). 34 assertion, 0 gagal: `admin` 16/16, akun tanpa role 10/10, `pustakawan` CRUD 8/8 | PASS |
+| Matriks RBAC | Dibaca dari `auth_item_child` produksi, bukan diasumsikan. `admin` = `/site/index`, `/berita/*`, `/peraturan/*`, `/tipe-dokumen/*`; `/dokumen/*` milik `pustakawan`; tidak ada role yang diberi `/user/*` atau `/verifikasi/*` | PASS |
+| CSRF, VerbFilter, logout | Token CSRF palsu ditolak 400; DELETE via GET ditolak 405; logout POST membatalkan sesi; akses anonim ditolak | PASS |
+| Privasi dokumen terbatas | `/dokumen/download` dan `/dokumen/preview` untuk 5181/5182/5183 mengembalikan 404 | PASS |
+| Acceptance AI/IR/RAG | `accept_ai.py`: 29 lulus, 0 gagal, 1 skip. `accept_semantic.py`: 11/11 lulus | PASS (dengan catatan) |
+| Retrieval semantik + RRF | Diukur nyata di dalam container memakai embedding tersimpan 768-d: skor di [0,1], berurutan, vektor identitas mengembalikan chunk asalnya, semua id di dalam scope publik, RRF menggabungkan dua daftar | PASS |
+| Generasi jawaban (Ollama) | Ollama tidak berjalan di host (tidak ada proses, port 11434 tertutup). Ringkasan generatif **tidak dapat diuji**; layanan menurun dengan jujur (`status=degraded`, tidak mengklaim grounded, sumber tetap dikembalikan) | BLOCKED (lingkungan) |
+| Abstain | Pertanyaan tanpa dukungan dan pertanyaan yang hanya cocok di metadata mengembalikan `insufficient_evidence` tanpa sumber | PASS |
+| Drill update/rollback LXC | Debian 12 terisolasi, skrip asli: 33 cek, 0 gagal. `.env` identik byte-per-byte, database utuh, vhost dicadangkan dan dipulihkan | PASS |
+| Deployment LXC sungguhan | Hanya dapat dijalankan operator di LXC Console target | NOT RUN |
+| Defect UI 768px (Tanya AI) | Pil 127x48 menutupi tile statistik ke-3 (115x48, ikon 21x44). Setelah perbaikan: lingkaran 44x44, 0 teks/ikon tertutup di 5 halaman x 6 viewport | PASS |
+| Suite Codeception terisolasi | 121 tes, 558 assertion, 0 gagal | PASS |
+| Lint PHP | Bersih | PASS |
+
+### Temuan yang diperbaiki putaran ini
+
+1. **`has_file` menyesatkan.** `/api/ai/search` melaporkan `"has_file": true`
+   untuk dokumen yang lampirannya terbatas, padahal `/dokumen/download`
+   mengembalikan 404. Tiga dokumen publik terdampak (5181, 5182, 5183).
+   Diperbaiki di `ai-service/app/retrieval.py` dengan predikat akses yang sama
+   seperti `db.public_document`. Diverifikasi: 5181/5182/5183 kini `false`
+   (unduh 404), 5187 tetap `true` (unduh 200), 5134/2749/2748 `false` (unduh
+   404). Tidak ada isi terbatas yang pernah bocor: kutipan kosong, unduh/pratinjau
+   404, ringkasan 404, chat abstain.
+
+2. **Konten terbatas tidak bocor.** Metadata judul dokumen 5181 memang sudah
+   dipublikasikan situs (ada di `<title>` dan JSON-LD), jadi mengembalikan
+   metadata itu benar. Yang salah hanya klaim `has_file`.
+
+### Catatan jujur (tidak diklaim PASS)
+
+- **Generasi jawaban AI tidak diuji** karena Ollama mati. Klaim "RAG menjawab
+  dengan sitasi" tidak dapat diulang hari ini. Yang diuji adalah kontrak
+  degradasinya.
+- **Tidak ada skor IR held-out baru.** Metrik Recall@5/MRR/nDCG terakhir
+  (2026-12-20) tetap tercatat di `IR_EVALUATION.md`, tetapi tidak diukur ulang
+  hari ini karena embedding kueri butuh Ollama.
+- **11 controller backend tanpa direktori view** (mis.
+  `DokumenController` -> `backend/views/dokumen` tidak ada) sehingga
+  `/backend/dokumen/index` menghasilkan 500. Ini kondisi lama di branch rilis,
+  bukan regresi, dan tidak terjangkau dari UI karena menu "Dokumen Hukum"
+  menunjuk `/peraturan/index`. Daftar lengkap: `testing/acceptance/check-views.php`.
+- **Kualitas ekstraksi teks**: 938 dokumen berstatus `failed` dan 315
+  `metadata_only`; hanya 7 berstatus `ready`. Ini kondisi data (mayoritas
+  dokumen tidak punya PDF), bukan kegagalan aplikasi, tetapi membatasi
+  cakupan jawaban berbasis teks.
+
+### Cara mereproduksi bukti putaran ini
+
+```powershell
+# Backend terautentikasi (stack terisolasi, akun sintetis)
+./testing/acceptance/run-acceptance.ps1
+
+# AI / IR / RAG
+./testing/acceptance/run-acceptance-ai.ps1
+
+# Drill update/rollback LXC (butuh Docker)
+docker run -d --name jdih-lxc-drill debian:12 sleep infinity
+# lalu jalankan testing/acceptance/lxc-update-drill.sh di dalamnya
+```
+
+---
 
 Bagian 1-6 (bahasa Inggris) adalah catatan acceptance sebelumnya
 (2026-12-07) yang tetap berlaku. Bagian berikut adalah putaran acceptance
