@@ -47,8 +47,9 @@ Status release: commit sesi ini sudah di-cherry-pick ke branch rilis di atas `19
   `preflight-db.sh` ada di branch rilis dan tetap dipertahankan.
 - **`footer.php`**: tautan "Peta Situs" yang menunjuk `/site/sitemap` (404) diperbaiki
   ke `/sitemap` (200).
-- **Selftest LXC**: 27/27 lolos di `ubuntu:22.04`, termasuk `finalize.sh` dan
-  `preflight-db.sh`. Selftest terbaru (Debian 12) mencakup 16 skrip dengan 25 cek.
+- **Selftest LXC**: pada branch rilis tercatat 27/27 lolos di `ubuntu:22.04`.
+  Selftest terbaru setelah integrasi: `debian:12`, **27 tes, 27 lolos, 0 gagal**
+  (18 skrip, termasuk `finalize.sh` dan `preflight-db.sh`).
 
 ## Current state: ACCEPTED for executed scope
 See `docs/FINAL_ACCEPTANCE_REPORT.md`, `docs/TEST_REPORT.md`,
