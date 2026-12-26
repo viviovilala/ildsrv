@@ -628,6 +628,8 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
 
     <!-- ==========================================================
          STATISTIK
+         Nilai diambil dari database publik, bukan angka statis: angka
+         hardcoded akan salah begitu data SIRIDUM berubah.
          ========================================================== -->
     <section class="home-stats">
         <div class="container">
@@ -635,20 +637,20 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
 
                 <div class="home-stat">
                     <i class="bi bi-archive"></i>
-                    <strong>271+</strong>
-                    <span>Produk Hukum (Artikel, Monografi, Peraturan)</span>
+                    <strong><?= number_format($stats['documents'], 0, ',', '.') ?></strong>
+                    <span>Produk Hukum Terpublikasi</span>
                 </div>
 
                 <div class="home-stat">
                     <i class="bi bi-share"></i>
-                    <strong>9+</strong>
-                    <span>Publikasi Internal &amp; Pojok Kejaksaan</span>
+                    <strong><?= number_format($stats['news'], 0, ',', '.') ?></strong>
+                    <span>Berita &amp; Publikasi Internal</span>
                 </div>
 
                 <div class="home-stat">
                     <i class="bi bi-people"></i>
-                    <strong>3069+</strong>
-                    <span>Kunjungan Terverifikasi Hari Ini</span>
+                    <strong><?= number_format($stats['visitors'], 0, ',', '.') ?></strong>
+                    <span>Kunjungan Tercatat</span>
                 </div>
 
             </div>
