@@ -43,22 +43,22 @@ services:
       RECAPTCHA_SITE_KEY: ""
       RECAPTCHA_SECRET_KEY: ""
     volumes:
-      - C:/Users/Haura Taqiya/.local/share/opencode/worktree/6153f3/integration-2026-12-26/testing/acceptance/env.acceptance:/var/www/.env:ro
-      - C:/Users/Haura Taqiya/.local/share/opencode/worktree/6153f3/integration-2026-12-26/frontend/views:/var/www/frontend/views:ro
-      - C:/Users/Haura Taqiya/.local/share/opencode/worktree/6153f3/integration-2026-12-26/frontend/controllers:/var/www/frontend/controllers:ro
-      - C:/Users/Haura Taqiya/.local/share/opencode/worktree/6153f3/integration-2026-12-26/backend/controllers:/var/www/backend/controllers:ro
-      - C:/Users/Haura Taqiya/.local/share/opencode/worktree/6153f3/integration-2026-12-26/backend/views:/var/www/backend/views:ro
-      - C:/Users/Haura Taqiya/.local/share/opencode/worktree/6153f3/integration-2026-12-26/backend/modules:/var/www/backend/modules:ro
-      - C:/Users/Haura Taqiya/.local/share/opencode/worktree/6153f3/integration-2026-12-26/backend/config:/var/www/backend/config:ro
-      - C:/Users/Haura Taqiya/.local/share/opencode/worktree/6153f3/integration-2026-12-26/backend/assets_b:/var/www/backend/assets_b:ro
-      - C:/Users/Haura Taqiya/.local/share/opencode/worktree/6153f3/integration-2026-12-26/common/assets:/var/www/common/assets:ro
-      - C:/Users/Haura Taqiya/.local/share/opencode/worktree/6153f3/integration-2026-12-26/common/widgets:/var/www/common/widgets:ro
-      - C:/Users/Haura Taqiya/.local/share/opencode/worktree/6153f3/integration-2026-12-26/frontend/assets/css:/var/www/frontend/assets/css:ro
-      - C:/Users/Haura Taqiya/.local/share/opencode/worktree/6153f3/integration-2026-12-26/frontend/assets/js:/var/www/frontend/assets/js:ro
-      - C:/Users/Haura Taqiya/.local/share/opencode/worktree/6153f3/integration-2026-12-26/frontend/assets/img:/var/www/frontend/assets/img:ro
-      - C:/Users/Haura Taqiya/.local/share/opencode/worktree/6153f3/integration-2026-12-26/frontend/assets/AppAsset.php:/var/www/frontend/assets/AppAsset.php:ro
-      - C:/Users/Haura Taqiya/.local/share/opencode/worktree/6153f3/integration-2026-12-26/frontend/assets/JdihUiAsset.php:/var/www/frontend/assets/JdihUiAsset.php:ro
-      - C:/Users/Haura Taqiya/.local/share/opencode/worktree/6153f3/integration-2026-12-26/frontend/assets/YupiAsset.php:/var/www/frontend/assets/YupiAsset.php:ro
+      - ../../testing/acceptance/env.acceptance:/var/www/.env:ro
+      - ../../frontend/views:/var/www/frontend/views:ro
+      - ../../frontend/controllers:/var/www/frontend/controllers:ro
+      - ../../backend/controllers:/var/www/backend/controllers:ro
+      - ../../backend/views:/var/www/backend/views:ro
+      - ../../backend/modules:/var/www/backend/modules:ro
+      - ../../backend/config:/var/www/backend/config:ro
+      - ../../backend/assets_b:/var/www/backend/assets_b:ro
+      - ../../common/assets:/var/www/common/assets:ro
+      - ../../common/widgets:/var/www/common/widgets:ro
+      - ../../frontend/assets/css:/var/www/frontend/assets/css:ro
+      - ../../frontend/assets/js:/var/www/frontend/assets/js:ro
+      - ../../frontend/assets/img:/var/www/frontend/assets/img:ro
+      - ../../frontend/assets/AppAsset.php:/var/www/frontend/assets/AppAsset.php:ro
+      - ../../frontend/assets/JdihUiAsset.php:/var/www/frontend/assets/JdihUiAsset.php:ro
+      - ../../frontend/assets/YupiAsset.php:/var/www/frontend/assets/YupiAsset.php:ro
     restart: "no"
 
 volumes:
