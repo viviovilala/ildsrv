@@ -1,12 +1,18 @@
 param(
-    [switch] $SkipMigrations
+    [switch] $SkipMigrations,
+    # Optional vendor directory holding the Composer development dependencies.
+    # Needed when the checked-out tree has no vendor/ (fresh clone, release
+    # worktree or a production install), so the suite can still be run.
+    [string] $Vendor = ''
 )
 
 $ErrorActionPreference = 'Stop'
 $compose = @('compose', '-f', 'testing/compose.yaml')
 $context = Join-Path $PSScriptRoot 'context'
 
-& (Join-Path $PSScriptRoot 'prepare-context.ps1')
+$prepare = @{ }
+if ($Vendor) { $prepare['Vendor'] = $Vendor }
+& (Join-Path $PSScriptRoot 'prepare-context.ps1') @prepare
 
 & docker @compose config --quiet
 if ($LASTEXITCODE -ne 0) { throw 'Invalid isolated test Compose configuration.' }
