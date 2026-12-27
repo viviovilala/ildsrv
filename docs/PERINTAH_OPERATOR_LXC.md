@@ -6,7 +6,7 @@ bawah adalah tindakan operator, dijalankan di host target, bukan di mesin
 pengembangan.
 
 Cabang rilis: `release/jdih-final-acceptance`
-Commit yang diuji: `{{FINAL_SHA}}`
+Commit yang diuji: `0919e446585c346dee66c4047f7fef1522bc8c46`
 
 Setiap perintah diawali `cd /opt/ildsrv`. Jangan pernah menyalin nilai `.env`
 ke tiket, chat, atau log. Skrip di `scripts/lxc/` tidak pernah mencetak isi
@@ -103,7 +103,7 @@ sudo -u "${WEBUSER}" git merge --ff-only origin/release/jdih-final-acceptance
 sudo -u "${WEBUSER}" git rev-parse HEAD
 ```
 
-Hasil yang diharapkan: `{{FINAL_SHA}}`.
+Hasil yang diharapkan: `0919e446585c346dee66c4047f7fef1522bc8c46`.
 
 ### 8. Cadangkan database SEBELUM migrasi
 
