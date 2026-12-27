@@ -101,9 +101,13 @@ Pastikan `git status --short` **kosong**. Jika ada perubahan lokal, hentikan.
 cd /opt/ildsrv
 sudo -u "${WEBUSER}" git merge --ff-only origin/release/jdih-final-acceptance
 sudo -u "${WEBUSER}" git rev-parse HEAD
+sudo -u "${WEBUSER}" git merge-base --is-ancestor 0919e446585c346dee66c4047f7fef1522bc8c46 HEAD && echo "TESTED COMMIT PRESENT"
 ```
 
-Hasil yang diharapkan: `0919e446585c346dee66c4047f7fef1522bc8c46`.
+`git rev-parse HEAD` harus mengembalikan tip cabang rilis (`origin/release/jdih-final-acceptance`,
+sama dengan `git rev-parse origin/release/jdih-final-acceptance`). Perintah kedua harus mencetak
+`TESTED COMMIT PRESENT`: commit yang diuji (`0919e446...`) adalah commit kode; tip cabang boleh
+berisi commit dokumentasi tambahan di atasnya. Kode yang berjalan adalah kode di `0919e446...`.
 
 ### 8. Cadangkan database SEBELUM migrasi
 
