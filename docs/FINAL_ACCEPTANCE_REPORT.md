@@ -277,13 +277,13 @@ browser/DB/API evidence. Remaining gaps are data-coverage, not defects, and are 
 | Hybrid search (lexical+semantic) | UI meta "hybrid · leksikal 40 · semantik 40" | PASS |
 | Chat grounded + [S#] citations | 642-char answer, 8 sources, semantic | PASS |
 | Abstention (no hallucination) | nonsense → `insufficient_evidence` | PASS |
-| Summary grounded | doc 5181 → 1923 chars, grounded | PASS |
+| Summary grounded | doc 5181 → 1923 chars, grounded (SUPERSEDED 2026-12-19: 5181 is now attachment-restricted and summary returns 404; see §Pembaruan 2026-12-27) | PASS (historic) |
 | No HAROUTER runtime dep | `git grep harouter` in runtime source empty | PASS |
 
 ## 3. IR / RAG evaluation (ildis_prod)
 | Metric | Value |
 |---|---|
-| Hybrid Recall@5 / MRR / nDCG@10 | **0.75 / 0.75 / 0.75** |
+| Hybrid Recall@5 / MRR / nDCG@10 | **0.75 / 0.75 / 0.75** (SUPERSEDED by the 2026-12-27 held-out re-measurement: all-queries R@1 0.800 / R@5 1.000 / MRR 0.900 / nDCG@10 0.895; see §Pembaruan 2026-12-27) |
 | 9 of 12 answerable queries hit rank 1 | yes |
 | Unanswerable controls → 0 results | yes |
 | Known gaps | queries 41, 5183, 5184 miss top-5 (index coverage) — documented, not over-fitted |
@@ -303,10 +303,10 @@ browser/DB/API evidence. Remaining gaps are data-coverage, not defects, and are 
 | SIRIDUM live integration | `public.jdih_public_document_ids` = 1263 docs | PASS |
 | JDIHN feeds | `/feed/document.json` + `/feed/dokumen.json` → 200 JSON, 1263 items each | PASS |
 | Classification DB fix | 5 records reclassified (Keputusan/Peraturan Rektor), sanctioned `jdih.sync_worker` | PASS |
-| Chunks + embeddings | 1403 chunks, 1263 docs, 768-d embeddings | PASS |
+| Chunks + embeddings | 1403 chunks, 1263 docs, 768-d embeddings (current: 1,390 chunks across the 7 `ready` docs, all 768-d; 1,263 published docs in scope; see `docs/EXTRACTION_STATUS_RECONCILIATION.md`) | PASS |
 | HNSW vector index (cosine) | `idx_jdih_ai_chunks_embedding` | PASS |
 | OCR (ind+eng) + pdftotext | binaries present, langs installed, `ingest.py _ocr_pdf()` | PASS |
-| PDF serving | `/dokumen/preview?id=5181` → 200 application/pdf | PASS |
+| PDF serving | `/dokumen/preview?id=5181` → 200 application/pdf (SUPERSEDED 2026-12-19: 5181 is attachment-restricted; public preview/download now 404. Public control is 5180/5187 → 200) | PASS (historic) |
 | PDF coverage | **11 of 5186** docs have binaries (5180–5190). The rest are source-linked metadata records without files here. Data gap, template handles empty case correctly. | PARTIAL |
 | Backup/restore | `pg_dump -Fc` (5.7MB, 751 TOC) → restored to temp DB: 5186 docs + 2 users match; temp dropped | PASS |
 | No original data/volume destroyed | only sanctioned session used; original admin intact | PASS |
