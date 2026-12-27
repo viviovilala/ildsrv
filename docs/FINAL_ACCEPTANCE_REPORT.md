@@ -11,6 +11,11 @@ Status yang dipakai: **PASS**, **FAIL**, **BLOCKED**, **NOT RUN**,
 
 ## Pembaruan 2026-12-26 (putaran akhir: CI, auth backend, AI/IR/RAG, drill LXC)
 
+> Catatan: bagian ini adalah rekaman kondisi **26 Desember 2026**. Baris yang
+> bertanda BLOCKED (generasi Ollama) sudah **tidak berlaku** setelah putaran
+> 27 Desember 2026: Ollama tersedia dan generasi jawaban terverifikasi. Lihat
+> bagian "Pembaruan 2026-12-27" di bawah.
+
 Ringkasan jujur putaran ini. Semua angka di bawah berasal dari eksekusi nyata
 hari ini; tidak ada yang diperkirakan.
 
