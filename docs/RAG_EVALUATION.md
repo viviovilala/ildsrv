@@ -3,6 +3,36 @@
 Runtime: local Ollama via `ildis-prod-ai-service` (`127.0.0.1:18010`). Models: `qwen3:8b`
 (instruct), `embeddinggemma:latest` (768-d embeddings). No external LLM used.
 
+## 2026-12-27 final re-verification
+
+`testing/acceptance/run-acceptance-ai.ps1` was run end to end against the live
+`ildis-prod-ai-service` with Ollama available:
+
+| Suite | Result |
+|---|---|
+| `accept_ai.py` (black box, generation on) | **36 pass / 0 fail / 0 skip**, `generation_available=True` |
+| `test_ingest_status.py` (ingest status semantics, fake DB) | **6 pass / 0 fail** |
+| `accept_semantic.py` (semantic retrieval + RRF, in container) | **11 pass / 0 fail**, `semantic_n=40 lexical_n=3 exact_n=15 fused_docs=44 max_sem=0.7115` |
+
+Measured on this run:
+
+| Check | Result | Status |
+|---|---|---|
+| Real answer generation (`/api/ai/chat`) | `status=ok`, `grounded=True`, 8 sources, citations `[1,2,3]`, **34.9 s** | PASS |
+| Generation citation mapping | every `[S#]` maps to a returned source (cited `[2, 3]`) | PASS |
+| Hybrid retrieval active | `mode=hybrid`, `semantic_n=40`, `lexical_n=3`, `exact_n=15`, `fused_docs=44` | PASS |
+| Search (`/api/ai/search`) | 200, 5 results, first URL `/dokumen/view/5187`, **2.12 s** | PASS |
+| `has_file` accuracy | true only for 5187 (the one public PDF actually served) | PASS |
+| Abstention — chat, out-of-domain | `status=insufficient_evidence`, 0 sources, Indonesian message | PASS |
+| Abstention — search, unsupported | `status=insufficient_evidence`, `n=0` | PASS |
+| Summary — indexed doc 5187 | `status=ok`, `coverage=11/11 bagian (ekstraktif)`, `grounded=True` | PASS |
+| Summary — restricted 5181 / unknown | 404 (refused) | PASS |
+| Admin endpoints (`index/rebuild`, `ocr`) without token | 403 | PASS |
+| Public scope (search results) | all ids in public scope, `n=30` | PASS |
+
+Ollama was reachable from the AI container and the model was used; it was not
+restarted or pulled for this run.
+
 ## 2026-12-20 re-verification (after PDF indexing)
 
 The AI service now sees the real PDF directory (`./frontend/web/uploads/dokumen`),

@@ -47,10 +47,35 @@ dan pekerjaan yang sudah ada di remote dipertahankan.
 
 ### Tes & dokumentasi
 
-- Suite Codeception terisolasi: `OK (110 tests, 468 assertions)`, 0 skip.
-- Blackbox HTTP: 96/96 PASS (termasuk BB-32 yang disimulasikan terisolasi).
+- Suite Codeception terisolasi: `OK (127 tests, 571 assertions)`, 0 skip.
+- Blackbox HTTP: 31/31 PASS (skrip LXC `scripts/lxc/blackbox-test.sh`).
 - Dokumentasi: acceptance report, blackbox report/cases, evaluasi IR/RAG,
   deployment LXC, release checklist/rollback.
+
+## Putaran final 2026-12-27
+
+- **11 controller backend tanpa view** direkonsiliasi: 1 alias
+  (`DokumenController` -> `/peraturan/*`), 10 pensiun (3 granted -> `410 Gone`,
+  7 ungranted -> `403`, otorisasi dijalankan lebih dulu). Detail:
+  `testing/acceptance/backend-route-inventory.md`.
+- **Halaman error** sekarang menampilkan status sebenarnya (403/404/410/500)
+  dan tidak lagi gagal saat `homeUrl` berupa array.
+- **Status ekstraksi**: 938 baris `failed/OllamaError` adalah artefak
+  ketersediaan Ollama, bukan kegagalan ekstraksi. `ai-service/app/ingest.py`
+  memisahkan tahap embedding dan `_record_error()` tidak lagi menimpa
+  `restricted`/`ready`/`metadata_only`.
+- **AI / IR / RAG**: `accept_ai.py` 36/0/0 (generation aktif), `accept_semantic.py`
+  11/0, `test_ingest_status.py` 6/0; evaluasi IR held-out: all-queries
+  R@1 0.800 / R@5 1.000 / MRR 0.900 / nDCG@10 0.895.
+- **Keamanan dependensi**: `yiisoft/yii2` 2.0.55 -> 2.0.56 (menutup 11 advisory
+  termasuk bypass `AccessControl`/`VerbFilter` dan session fixation),
+  `setasign/fpdi` 2.6.8 -> 2.6.12, `symfony/mailer|mime|yaml` naik ke 8.1.15/8.2.2.
+  Advisory: 30 / 8 paket -> 2 / 1 paket (dev-only `yiisoft/yii2-gii`).
+  Detail: `docs/SECURITY_FINDINGS.md`.
+- **Tombol Tanya AI**: dinaikkan di atas footer saat footer terlihat
+  (`--jdih-ai-float-lift`), tidak pernah disembunyikan; 44x44 dari 900px ke bawah.
+- **Drill LXC**: update instalasi lama 33/0, recovery/rollback 16/0, selftest 27/27.
+- **Sweep 6 viewport**: 30/30 cek per viewport; kontras 201 node, 0 di bawah AA.
 
 ## Hal yang sengaja TIDAK disertakan
 

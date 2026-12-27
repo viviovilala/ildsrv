@@ -122,5 +122,26 @@ operator di console LXC. Runner ini tidak dijalankan otomatis oleh aplikasi.
 | `preflight-db.sh` | read-only | Pra-cek kompatibilitas migrasi database. |
 | `selftest-linux.sh` | read-only | Uji perilaku skrip di Linux apa pun: sintaks, mode read-only tidak menjalankan `apt`, penanganan argumen. |
 
+## Pengujian 2026-12-27 (container terisolasi)
+
+| Uji | Hasil |
+|---|---|
+| `scripts/lxc/selftest-linux.sh` (Debian 12) | 27 tes, 27 lulus, 0 gagal |
+| `testing/acceptance/lxc-update-drill.sh` (Debian 12) | 33 pass, 0 fail |
+| `testing/acceptance/lxc-recovery-drill.sh` (postgres:16-alpine) | 16 pass, 0 fail |
+| `scripts/lxc/blackbox-test.sh --url http://localhost:18080` | 31 cek, 0 gagal |
+
+`lxc-update-drill.sh` menjalankan `deploy.sh`/`rollback.sh` sungguhan terhadap
+instalasi lama simulasi: `.env` dipertahankan byte-per-byte, database tidak
+disentuh, vhost lama disimpan lalu dipulihkan, dan penolakan tanpa `--yes` atau
+tanpa `.env` berjalan.
+
+`lxc-recovery-drill.sh` menjalankan `pg_dump -Fc` dan restore ke database
+scratch terisolasi: jumlah tabel, baris dan isi cocok, dump terpotong ditolak
+(`pg_restore --exit-on-error`), checksum salah ditolak, dan tidak ada database
+tersisa. Ini mencerminkan jalur `backup_database`/`restore_drill` di
+`finalize.sh`; `finalize.sh` sendiri butuh root dan host systemd penuh sehingga
+tidak dijalankan di container.
+
 Semua skrip memakai `set +x`, `set -euo pipefail`, `umask 077`, dan tidak
 pernah mencetak isi `.env` atau kredensial.

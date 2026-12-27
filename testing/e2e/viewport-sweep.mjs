@@ -10,6 +10,13 @@ const BASE = process.argv[2] || 'http://localhost:18080';
 const OUT = process.argv[3] || join(process.cwd(), 'screenshots', 'final-6view');
 mkdirSync(OUT, { recursive: true });
 
+// The detail page is the restricted document 5181 on the production stack: its
+// metadata is public but its attachment is not, which is exactly the privacy
+// case this sweep covers. Override with JDIH_SWEEP_DETAIL when the stack under
+// test has no published documents (the synthetic acceptance database has none,
+// so every detail request 404s there).
+const DETAIL_PATH = process.env.JDIH_SWEEP_DETAIL || '/dokumen/view?id=5181';
+
 const VIEWPORTS = [
     { name: '1920x1080', width: 1920, height: 1080 },
     { name: '1440x900', width: 1440, height: 900 },
@@ -22,7 +29,7 @@ const VIEWPORTS = [
 const PAGES = [
     { name: 'home', path: '/' },
     { name: 'dokumen', path: '/dokumen' },
-    { name: 'detail', path: '/dokumen/view?id=5181' },
+    { name: 'detail', path: DETAIL_PATH },
     { name: 'tanya-ai', path: '/tanya-ai' },
     { name: 'berita', path: '/berita/index' },
 ];

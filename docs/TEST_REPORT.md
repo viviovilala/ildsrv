@@ -166,3 +166,114 @@ Result: **105 tests, 397 assertions, 0 failures, 0 errors, 10 skipped**, exit co
 
 The 10 skipped tests are `PeraturanWorkflowTest` cases that require the local
 `DATABASE/ildis_v4.sql` dump, which is intentionally excluded from the isolated context.
+
+## Isolated Codeception suite (2026-12-27, final release pass)
+
+Run with `testing/run-tests.ps1` against the Docker-internal test network and the throwaway
+PostgreSQL (`jdih-isolated-tests-postgres-1`), never the deployment database.
+
+Result: **127 tests, 571 assertions, 0 failures, 0 errors, exit code 0.**
+
+| Suite | Result |
+|---|---|
+| `common/tests/unit` | PASS (48 tests, incl. 6 new `ErrorPageStatusTest` cases) |
+| `frontend/tests/document` | PASS (17 tests, incl. legacy 301 redirects) |
+| `frontend/tests/functional` | PASS (24 tests: metadata, legacy redirects, login, home, contact) |
+| `frontend/tests/unit` | PASS (8 tests) |
+| `backend/tests/functional` | PASS (2 tests: admin login, wrong password) |
+| `backend/tests/unit` | PASS (10 tests) |
+| `tests/unit` | PASS (18 tests, incl. `SecurityAndCrudRegressionTest` and `RbacAuthorizationMatrixTest`) |
+
+The new `common/tests/unit/views/ErrorPageStatusTest.php` was checked for teeth: pointed at the
+pre-fix `backend/views/site/error.php` it fails 3 of 6 cases (the 410, 403 and 404 wording
+assertions), and passes 6 of 6 against the fixed view.
+
+## Defects fixed in the 2026-12-27 pass
+
+| # | Defect | How it was found | Fix | Regression |
+|---|---|---|---|---|
+| D1 | `backend/views/site/error.php` hardcoded "404 Oops! Page not found" for every status, so a 410/403/500 read as a 404 | Route acceptance: `410 Gone` rendered as "not found" | View reports the real `$exception->statusCode` and an Indonesian heading per status | `ErrorPageStatusTest` (3 wording cases) |
+| D2 | `Html::encode(Yii::$app->homeUrl)` raised "Array to string conversion" because `backend/config/main.php` sets `homeUrl` to `['site/index']`; every 403/410 became a second error | Codeception `LoginCest`, then reproduced live | The view resolves the array through the URL manager and falls back to a literal path | `ErrorPageStatusTest::testErrorPageNeverRaisesOnArrayHomeUrl` |
+| D3 | `frontend/views/site/error.php` used the same hardcoded-404 wording/styling | Live 404 probe | Renders the real status and a generic message when none is supplied | `ErrorPageStatusTest::testFrontendErrorViewReportsRealStatus` |
+| D4 | The fixed Tanya AI launcher covered footer text at 390x844 and 360x800 on short pages (the error page) | `viewport-sweep.mjs` check `float-hides-nothing` | Launcher is raised above the footer via `--jdih-ai-float-lift` (never hidden, it is the only public Tanya AI entry point), plus a ResizeObserver so late layout shifts do not leave a stale offset | `viewport-sweep.mjs` (30/30) |
+| D5 | The isolated acceptance stack never bound `/images` and `/uploads/berita`, so asset requests 404'd there and produced false console errors | `docker inspect ildis-prod-app` vs `testing/acceptance/compose.yaml` | The same binds production uses added to the acceptance compose | `viewport-sweep.mjs` on 18082 (30/30) |
+| D6 | The viewport sweep always targeted `/dokumen/view?id=5181`, which correctly 404s on public routes, so the detail page could never render | Sweep output `detail http :: status=404` at every viewport | Detail path is now `JDIH_SWEEP_DETAIL` (default unchanged `5181`) | Sweep passes with a synthetic published document |
+| D7 | 938 documents were marked `failed/OllamaError` although the extraction itself was never attempted — an Ollama availability artefact | Read-only DB reconciliation + `jdih_ai_documents` evidence | Embedding is a separate fallible stage; `_record_error()` no longer overwrites `restricted`/`ready`/`metadata_only` | `testing/acceptance/test_ingest_status.py` (6 tests; 4 fail against pre-fix code) |
+
+## Frontend responsive sweep (isolated stack, 2026-12-27)
+
+`node testing/e2e/viewport-sweep.mjs http://localhost:18082 <out>` with one synthetic document
+published in the throwaway acceptance database:
+
+**30/30 pass on every check**, across 1920x1080, 1440x900, 1280x720, 768x1024, 390x844,
+360x800 (`http`, `splash-dismissed`, `interaction-unblocked`, `no-horizontal-overflow`,
+`canonical-at-most-one`, `single-h1`, `float-hides-nothing`, `no-console-errors`, `tap-targets`).
+
+`node testing/e2e/contrast-check.mjs http://localhost:18082`: 201 text nodes sampled,
+**0 below WCAG AA**.
+
+`node testing/e2e/splash-states.mjs`: ALL PASS (dismissal, no return after reload, reduced motion
+437ms, storage denied, no-JS content rendered and no blocking overlay).
+
+## Dependency security upgrade (2026-12-27)
+
+`composer audit --locked` on the release lock reported **30 advisories across 8 packages**,
+11 of them on `yiisoft/yii2` 2.0.55 — including a **high** advisory for a route-alias bypass of
+`AccessControl`/`VerbFilter` positive-list filters, which is the exact mechanism this project
+uses for authorization.
+
+| Package | Before | After | Result |
+|---|---|---|---|
+| `yiisoft/yii2` | 2.0.55 (11 advisories) | 2.0.56 | clean |
+| `setasign/fpdi` | v2.6.8 (2 DoS) | v2.6.12 | clean |
+| `symfony/mailer` | v8.1.1 (4) | v8.1.15 | clean |
+| `symfony/mime` | v8.1.0 (6) | v8.2.2 | clean |
+| `symfony/yaml` | v8.1.1 (2) | v8.1.15 | clean |
+| `symfony/browser-kit` | v8.1.1 (2) | v8.2.2 | clean |
+| `symfony/dom-crawler` | v8.1.1 (1) | v8.2.2 | clean |
+| `yiisoft/yii2-gii` | 2.0.8 (2) | 2.0.8 (unchanged) | dev-only, excluded by `--no-dev` |
+
+After: **2 advisories on 1 package**, both on the dev-only gii package which the production
+image does not install. `composer.json` was not changed; every upgrade fits the existing
+constraints (`~2.0.54`, `^2.1`, etc.).
+
+The full isolated Codeception suite was run against the **upgraded** dependency tree:
+**OK (127 tests, 571 assertions)**. The run's context vendor reported `BaseYii::getVersion()`
+= `2.0.56`, confirming the new tree was the one under test.
+
+Full finding detail, severity reasoning and reachability analysis: `docs/SECURITY_FINDINGS.md`.
+
+## Native LXC drills (2026-12-27, isolated Debian containers)
+
+### Existing-installation update drill
+
+`testing/acceptance/lxc-update-drill.sh` run against a staged repo in a throwaway
+`debian:12` container (no LAMP stack; host tools stubbed, the scripts unmodified and run for
+real):
+
+**33 pass / 0 fail** — refused without `--yes`, refused with no `.env`, backed up the vhost
+and wrote the manifest, preserved `.env` byte-for-byte (sha256 match) and the database,
+wrote the new vhost with the hostname and internal-directory denies, then restored the
+pre-update vhost with `rollback.sh`, leaving `.env` and the database untouched.
+
+Note: the drill defaults `REPO_DIR=/opt/repo`; pass `-e REPO_DIR=...` or stage a minimal
+repo (only `scripts/lxc` + the drill) so the container does not copy the multi-hundred-MB
+test context.
+
+### Recovery / rollback drill
+
+New `testing/acceptance/lxc-recovery-drill.sh` run in a `postgres:16-alpine` container
+against the throwaway acceptance database (5434), creating its own isolated source and
+scratch databases and dropping them afterwards:
+
+**16 pass / 0 fail** — `pg_dump -Fc` of a seeded database, checksum verification, restore
+into an empty isolated scratch database with matching table count, row count and content,
+scratch database removed, source database untouched, a truncated dump refused by
+`pg_restore --exit-on-error`, a missing dump detected, and a wrong checksum rejected.
+
+Verified afterwards that only `jdih_acceptance`, `postgres`, `template0`, `template1` remain
+on that server — the drill left no stray databases. This mirrors `finalize.sh`'s own
+`backup_database` / `restore_drill` code paths (`pg_dump -Fc`, scratch database, table count
+comparison, scratch always dropped); `finalize.sh` itself needs root and a full systemd host
+and is not run in a container.
+

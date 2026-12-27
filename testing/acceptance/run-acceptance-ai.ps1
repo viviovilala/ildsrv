@@ -40,6 +40,18 @@ Write-Host "`n== AI acceptance (black box) ==" -ForegroundColor Cyan
 & python (Join-Path $here 'accept_ai.py') $Base
 if ($LASTEXITCODE -ne 0) { $failures++ }
 
+Write-Host "`n== Ingest status semantics (fake DB, no production writes) ==" -ForegroundColor Cyan
+# Runs the AI service code against a fake connection: proves an embedding
+# outage no longer relabels an extractable document as `failed`.
+$ingestSrc = (Resolve-Path (Join-Path $here '..\..\ai-service\app\ingest.py')).Path
+$ingestTest = (Resolve-Path (Join-Path $here 'test_ingest_status.py')).Path
+$ingestOut = & docker run --rm -w /app -e PYTHONPATH=/app `
+    -v "${ingestSrc}:/app/app/ingest.py:ro" `
+    -v "${ingestTest}:/tmp/t.py:ro" `
+    $Container python /tmp/t.py 2>&1
+$ingestOut | ForEach-Object { Write-Host $_ }
+if ($LASTEXITCODE -ne 0) { $failures++ }
+
 if (-not $SkipSemantic) {
     Write-Host "`n== Semantic retrieval and RRF fusion (in container) ==" -ForegroundColor Cyan
     $remote = '/tmp/jdih_accept_semantic.py'

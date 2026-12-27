@@ -5,7 +5,7 @@ import sys
 import time
 
 sys.path.insert(0, "/app")
-from app import retrieval  # noqa: E402
+from app import db, retrieval  # noqa: E402
 
 # Relevance judgments assembled independently from the corpus metadata +
 # regulation identifiers (not from any retrieval output). Each row lists the
@@ -56,6 +56,35 @@ CASES = [
     {"q": "skripsi teknik informatika bab 3",
      "rel": [], "heldout": True, "unanswerable": True},
 ]
+
+
+def _corpus():
+    """Read the corpus shape from the database instead of hard-coding it.
+
+    An evaluation file that states its corpus size by hand goes stale the moment
+    the index changes, and a stale denominator makes the report untrustworthy.
+    """
+    with db.conn() as c:
+        row = c.execute(
+            """
+            WITH pub AS (SELECT id FROM public.jdih_public_document_ids),
+                 st AS (SELECT index_status, count(*) AS n
+                        FROM public.jdih_ai_documents GROUP BY 1),
+                 ch AS (SELECT count(*) AS chunks,
+                               count(embedding) AS with_embedding
+                        FROM public.jdih_ai_chunks)
+            SELECT (SELECT count(*) FROM pub) AS public_documents,
+                   (SELECT chunks FROM ch) AS chunks,
+                   (SELECT with_embedding FROM ch) AS with_embedding,
+                   COALESCE((SELECT json_object_agg(index_status, n) FROM st), '{}'::json) AS by_status
+            """
+        ).fetchone()
+    return {
+        "public_documents": row["public_documents"],
+        "chunks": row["chunks"],
+        "with_embedding": row["with_embedding"],
+        "by_status": row["by_status"],
+    }
 
 
 def _evaluate_one(case, repeat=3):
@@ -138,8 +167,7 @@ if __name__ == "__main__":
         "run_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "evaluator": "scripts/ai/ir_eval_heldout.py",
         "evaluated_in_container": "ildis-prod-ai-service",
-        "corpus": {"public_documents": 1263, "chunks": 1403, "with_embedding": 1403,
-                   "ready_full_text": 11, "metadata_only": 1247, "pending": 5},
+        "corpus": _corpus(),
         "denominator_explanation": (
             "recall/precision/mrr/ndcg use answerable queries as the denominator; "
             "unanswerable controls are scored by abstention correctness only and are "

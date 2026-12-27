@@ -52,10 +52,23 @@ services:
       - ../../backend/config:/var/www/backend/config:ro
       - ../../backend/assets_b:/var/www/backend/assets_b:ro
       - ../../common/assets:/var/www/common/assets:ro
+      - ../../common/components:/var/www/common/components:ro
       - ../../common/widgets:/var/www/common/widgets:ro
       - ../../frontend/assets/css:/var/www/frontend/assets/css:ro
       - ../../frontend/assets/js:/var/www/frontend/assets/js:ro
       - ../../frontend/assets/img:/var/www/frontend/assets/img:ro
+      # nginx serves the site from /var/www, so `/images/...` resolves to
+      # /var/www/images and not /var/www/frontend/web/images. Production binds
+      # these three paths explicitly; without the same binds here every hero,
+      # pattern and logo request 404s and the browser sweep reports console
+      # errors that do not exist in production.
+      - ../../frontend/web/images/campus:/var/www/images/campus:ro
+      - ../../frontend/web/images/patterns:/var/www/images/patterns:ro
+      - ../../frontend/web/images/upnvjt-building.png:/var/www/images/upnvjt-building.png:ro
+      - ../../frontend/web/images/upnvjt-logo-yellow.png:/var/www/images/upnvjt-logo-yellow.png:ro
+      # Berita cover images are served from /var/www/uploads/berita in
+      # production; without this bind the news page requests 404.
+      - ../../frontend/web/uploads/berita:/var/www/uploads/berita:ro
       - ../../frontend/assets/AppAsset.php:/var/www/frontend/assets/AppAsset.php:ro
       - ../../frontend/assets/JdihUiAsset.php:/var/www/frontend/assets/JdihUiAsset.php:ro
       - ../../frontend/assets/YupiAsset.php:/var/www/frontend/assets/YupiAsset.php:ro

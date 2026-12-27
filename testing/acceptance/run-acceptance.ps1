@@ -33,6 +33,26 @@ if (-not $SkipBuild) {
     if ($LASTEXITCODE -ne 0) { throw 'Failed to start the acceptance stack.' }
 }
 
+Step 'Waiting for the database'
+$dbReady = $false
+foreach ($attempt in 1..40) {
+    $saved = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+    & docker @compose exec -T db pg_isready -U jdih_acceptance -d jdih_acceptance 2>&1 | Out-Null
+    $rc = $LASTEXITCODE
+    $ErrorActionPreference = $saved
+    if ($rc -eq 0) { $dbReady = $true; break }
+    Start-Sleep -Seconds 3
+}
+if (-not $dbReady) { throw 'Acceptance database did not become ready.' }
+
+# Migrations must run BEFORE any HTTP request. The application bootstraps a
+# VisitorCounter component that queries visitor_log, so a fresh empty database
+# makes every request fail during bootstrap. Waiting for a 200 first (as this
+# script previously did) can never succeed on a brand new volume.
+Step 'Applying migrations to the throwaway database'
+& docker @compose exec -T app sh -lc 'cd /var/www && php yii migrate/up --interactive=0' | Out-Null
+if ($LASTEXITCODE -ne 0) { throw 'Migrations failed on the acceptance database.' }
+
 Step 'Waiting for the application'
 $ready = $false
 foreach ($attempt in 1..40) {
@@ -42,10 +62,6 @@ foreach ($attempt in 1..40) {
     } catch { Start-Sleep -Seconds 3 }
 }
 if (-not $ready) { throw "Application did not become ready on $base." }
-
-Step 'Applying migrations to the throwaway database'
-& docker @compose exec -T app sh -lc 'cd /var/www && php yii migrate/up --interactive=0' | Out-Null
-if ($LASTEXITCODE -ne 0) { throw 'Migrations failed on the acceptance database.' }
 
 Step 'Replicating the production RBAC role structure (no users, no documents)'
 $roleSql = & docker exec -i ildis-prod-postgres pg_dump -U ildis -d siridum `
@@ -112,8 +128,23 @@ $env:JDIH_ACC_USER = 'accept_pustakawan'; $env:JDIH_ACC_PASS = 'Acceptance-Test-
 & node (Join-Path $repo 'testing/e2e/acceptance-crud.mjs') $base
 if ($LASTEXITCODE -ne 0) { $failures++ }
 
+Step 'Backend route inventory: aliases and retired routes'
+# guest checks first (no credentials), then as pustakawan who holds /dokumen/*
+$env:JDIH_ACC_USER = ''; $env:JDIH_ACC_PASS = ''
+& node (Join-Path $repo 'testing/e2e/acceptance-routes.mjs') $base
+if ($LASTEXITCODE -ne 0) { $failures++ }
+
+$env:JDIH_ACC_USER = 'accept_pustakawan'; $env:JDIH_ACC_PASS = 'Acceptance-Test-Only-3'; $env:JDIH_ACC_EXPECT = 'pustakawan'
+& node (Join-Path $repo 'testing/e2e/acceptance-routes.mjs') $base
+if ($LASTEXITCODE -ne 0) { $failures++ }
+
+$env:JDIH_ACC_USER = 'accept_admin'; $env:JDIH_ACC_PASS = 'Acceptance-Test-Only-1'; $env:JDIH_ACC_EXPECT = 'admin'
+& node (Join-Path $repo 'testing/e2e/acceptance-routes.mjs') $base
+if ($LASTEXITCODE -ne 0) { $failures++ }
+
 Step 'Controllers without a view directory'
 & php (Join-Path $here 'check-views.php')
+if ($LASTEXITCODE -ne 0) { $failures++ }
 
 Remove-Item Env:JDIH_ACC_USER, Env:JDIH_ACC_PASS, Env:JDIH_ACC_EXPECT -ErrorAction SilentlyContinue
 

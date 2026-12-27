@@ -196,3 +196,16 @@ tidak disentuh.
 - Lampiran dokumen di `uploads/dokumen` dan `common/dokumen` hanya boleh
   dilayani lewat controller Yii yang memeriksa `akses_lampiran`; akses file
   statis langsung ditolak Apache maupun nginx.
+
+## Bukti uji (2026-12-27)
+
+| Uji | Hasil |
+|---|---|
+| `scripts/lxc/selftest-linux.sh` (Debian 12) | 27 tes, 27 lulus, 0 gagal |
+| `testing/acceptance/lxc-update-drill.sh` (Debian 12) | 33 pass, 0 fail |
+| `testing/acceptance/lxc-recovery-drill.sh` (postgres:16-alpine) | 16 pass, 0 fail |
+| `scripts/lxc/blackbox-test.sh --url http://localhost:18080` | 31 cek, 0 gagal |
+
+Semua dijalankan di container terisolasi, bukan di host produksi. Deploy
+produksi ke LXC tetap **NOT RUN** (langkah operator). Ikuti
+`docs/PERINTAH_OPERATOR_LXC.md`.

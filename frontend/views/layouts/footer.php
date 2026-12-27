@@ -416,7 +416,10 @@ $yupiAvatarUrl = $yupiAvatarUrl ?? '';
     position: fixed !important;
 
     right: calc(24px + env(safe-area-inset-right, 0px)) !important;
-    bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+    /* `--jdih-ai-float-lift` is raised by the footer script when the footer is
+       on screen, so the launcher slides above the footer instead of covering
+       its text. `bottom` is not transitioned, so the lift is applied at once. */
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px) + var(--jdih-ai-float-lift, 0px)) !important;
 
     z-index: 9997 !important;
 
@@ -585,7 +588,7 @@ $yupiAvatarUrl = $yupiAvatarUrl ?? '';
         /* Clear the 44px back-to-top control above it (44 + 22 + gap).
            88px also keeps the circle above the "Lihat Detail" button at the
            bottom of a catalogue card, which would otherwise be clipped. */
-        bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+        bottom: calc(88px + env(safe-area-inset-bottom, 0px) + var(--jdih-ai-float-lift, 0px)) !important;
         min-height: 44px !important;
         /* Circle: 44x44 touch target; the word label is not shown and the
            aria-label "Buka Tanya AI" names the control for everyone. */
@@ -642,7 +645,7 @@ $yupiAvatarUrl = $yupiAvatarUrl ?? '';
 
     .jdih-ai-float {
         right: calc(12px + env(safe-area-inset-right, 0px)) !important;
-        bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+        bottom: calc(80px + env(safe-area-inset-bottom, 0px) + var(--jdih-ai-float-lift, 0px)) !important;
         padding: 0 !important;
     }
 }
@@ -910,3 +913,66 @@ if (!$onAiPage): ?>
     ]
 ) ?>
 <?php endif; ?>
+
+
+<?php
+// Keep the fixed Tanya AI launcher clear of the footer. It is the only public
+// entry point to Tanya AI (the header menu has no link to it), so it is moved
+// above the footer rather than hidden. On short pages -- such as the 404/410
+// error page -- the footer is already on screen at load and the 44x44 circle
+// used to sit on top of the footer description at 390x844.
+$this->registerJs(<<<'JS'
+(function () {
+    var fab = document.querySelector('.jdih-ai-float');
+    var footer = document.querySelector('.jdih-footer');
+    if (!fab || !footer) return;
+
+    var GAP = 12;
+    var raf = 0;
+
+    // Raise the launcher just enough that its bottom edge sits GAP above the
+    // footer's top edge, whenever the footer is on screen. The lift is a CSS
+    // custom property consumed by `bottom`, so it is not affected by the
+    // button's transform transition or its :hover transform.
+    function place() {
+        raf = 0;
+        fab.style.removeProperty('--jdih-ai-float-lift');
+
+        var top = footer.getBoundingClientRect().top;
+        var vh = window.innerHeight || document.documentElement.clientHeight;
+        if (top >= vh) return; // footer is still below the fold
+
+        var box = fab.getBoundingClientRect();
+        var lift = box.bottom - top + GAP;
+        if (lift <= 0) return;
+
+        // Never push the control off the top of the viewport.
+        var maxLift = Math.max(0, box.top - GAP);
+        fab.style.setProperty('--jdih-ai-float-lift', Math.ceil(Math.min(lift, maxLift)) + 'px');
+    }
+
+    function schedule() {
+        if (raf) return;
+        raf = window.requestAnimationFrame(place);
+    }
+
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    window.addEventListener('load', schedule);
+
+    // Lazy images, web fonts and the splash teardown all move the footer after
+    // the initial paint; without this the offset would stay at its first value.
+    if ('ResizeObserver' in window) {
+        var ro = new ResizeObserver(schedule);
+        ro.observe(document.body);
+        ro.observe(footer);
+    }
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(schedule).catch(function () {});
+    }
+
+    schedule();
+}());
+JS
+, \yii\web\View::POS_END);
+?>

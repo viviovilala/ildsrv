@@ -89,6 +89,26 @@ sudo systemctl start jdih-ai.service
   verifikasi backup, bukan oleh skrip otomatis.
 - Sinkronisasi upload dilakukan dari sumber yang sama dengan deploy.
 
+### Drill recovery/rollback yang sudah diuji (2026-12-27)
+
+`testing/acceptance/lxc-recovery-drill.sh` (dijalankan di `postgres:16-alpine`
+terhadap database uji terpisah, 16 pass / 0 fail) membuktikan jalur yang sama
+dengan `finalize.sh`:
+
+- `pg_dump -Fc` menghasilkan dump yang lolos verifikasi checksum;
+- dump dipulihkan ke database scratch **terpisah dan kosong** dengan
+  `pg_restore --exit-on-error --no-owner`, jumlah tabel, jumlah baris dan isi
+  cocok dengan sumber;
+- database sumber tidak berubah selama drill;
+- dump yang terpotong ditolak (fail-closed), checksum yang salah ditolak;
+- database scratch selalu dihapus lagi.
+
+Yang **tidak** dibuktikan oleh drill ini: bahwa host LXC produksi punya ruang
+dan hak akses yang cukup untuk restore. Itu tetap langkah operator.
+
+`rollback.sh` hanya memulihkan konfigurasi Apache (`--backup`, `--yes`). Ia
+**bukan** rollback sumber, database, atau index AI.
+
 ## Level 5: Rollback AI indexing
 
 Indexing AI bersifat turunan dari data publik:

@@ -174,9 +174,28 @@ and re-verified.
   **NOT RUN** here (anonymous access was verified: backend routes redirect 302 to login).
 
 ### Still open (documented, not defects)
-- **LXC deploy/rollback drill**: NOT RUN — needs a separate Linux target. Script syntax,
-  read-only behaviour, plan mode and argument handling are covered by the container selftest.
-- **Backend authenticated visuals**: NOT RUN — no recorded test-account password.
+- **Native LXC production deployment**: **NOT RUN** — operator-only. Script
+  behaviour is covered by `selftest-linux.sh` (27/27), `lxc-update-drill.sh`
+  (33/33) and `lxc-recovery-drill.sh` (16/16) in isolated Linux containers.
+- **Relabel the 938 `failed/OllamaError` rows**: the code fix is tested, but the
+  live ingestion relabel is an operator step (`docs/EXTRACTION_STATUS_RECONCILIATION.md`).
 - **Host `pdo_pgsql`**: absent on host PHP 8.4, so DB-backed suites must run through
   `testing/run-tests.ps1` (container). Dev-only; the container image has the driver.
-- **PR #4 / release branch**: not yet re-synced with this session's commits.
+
+## Putaran final 2026-12-27 (status)
+
+| Area | Hasil | Bukti |
+|---|---|---|
+| 11 controller backend tanpa view | 1 alias + 10 pensiun; 3 granted -> 410, 7 ungranted -> 403; route suite 28/0 | `testing/acceptance/backend-route-inventory.md` |
+| Halaman error | status sebenarnya untuk 403/404/410/500 | `common/tests/unit/views/ErrorPageStatusTest.php` (6 tes) |
+| Status ekstraksi | embedding tahap terpisah; `_record_error` tidak menimpa status | `testing/acceptance/test_ingest_status.py` (6/0) |
+| AI / IR / RAG | `accept_ai.py` 36/0/0 (generation aktif), `accept_semantic.py` 11/0, IR held-out R@1 0.800 / R@5 1.000 / MRR 0.900 / nDCG@10 0.895 | `docs/IR_EVALUATION.md`, `docs/RAG_EVALUATION.md` |
+| Suite Codeception | 127 tes, 571 asersi, OK | `docs/TEST_REPORT.md` |
+| Privasi lampiran | 5181/5182/5183/5191 404 tanpa byte PDF; 5187 200 | probe live |
+| Sweep 6 viewport | 30/30 cek per viewport; kontras 201 node, 0 di bawah AA | `testing/e2e/viewport-sweep.mjs`, `contrast-check.mjs` |
+| Drill LXC | update 33/0, recovery 16/0, selftest 27/27 | container terisolasi |
+| Keamanan dependensi | 30 advisory / 8 paket -> 2 advisory / 1 paket (dev-only); yii2 2.0.55 -> 2.0.56 | `docs/SECURITY_FINDINGS.md` |
+
+Sisa yang belum dijalankan: deploy produksi LXC (operator) dan relabel 938 baris
+`failed/OllamaError` pada ingest live (operator). Keduanya dicatat NOT RUN.
+

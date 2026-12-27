@@ -144,9 +144,19 @@ def index_document(doc: dict, embed_digest: str | None = None, force: bool = Fal
         chunks, status, err, page_count = _chunks_for(doc)
 
     vectors: list[list[float]] = []
-    for i in range(0, len(chunks), BATCH):
-        batch = [textutil.search_text(ch["text"]) or ch["text"] for ch in chunks[i:i + BATCH]]
-        vectors.extend(ollama_client.embed(batch))
+    try:
+        for i in range(0, len(chunks), BATCH):
+            batch = [textutil.search_text(ch["text"]) or ch["text"] for ch in chunks[i:i + BATCH]]
+            vectors.extend(ollama_client.embed(batch))
+    except Exception:
+        # Extraction already succeeded; only the embedding model is
+        # unavailable. That is a property of this indexing run, not of the
+        # document: a document with no extractable PDF is `metadata_only`
+        # whether or not Ollama happens to be up. Record the extraction
+        # outcome and let the caller count the run as failed, so the document
+        # is not relabelled `failed` and its existing chunks are kept.
+        _record_extraction_outcome(doc["id"], status, err, len(chunks))
+        raise
 
     with db.conn() as c:
         c.execute("DELETE FROM public.jdih_ai_chunks WHERE document_id=%s", (doc["id"],))
@@ -213,6 +223,42 @@ def _status_of(doc_id: int) -> str | None:
         return row["index_status"] if row else None
 
 
+def _record_extraction_outcome(doc_id: int, status: str, err: str | None, chunk_count: int):
+    """Persist the extraction result when only the embedding step failed.
+
+    `status` is what extraction determined (`metadata_only` or `ready`). The
+    existing chunks are deliberately left in place: they are valid, already
+    embedded metadata/text, and deleting them would lose index coverage for a
+    transient dependency failure.
+
+    `index_status` stays an extraction fact. The transient embedding error is
+    kept in `error_code` so the run's failure is still visible, and because
+    `embed_digest` was NULL at hash time the next run with the model available
+    will not skip this document.
+    """
+    if status not in ("metadata_only", "ready"):
+        return
+    try:
+        with db.conn() as c:
+            c.execute(
+                """
+                INSERT INTO public.jdih_ai_documents
+                  (document_id, metadata_hash, index_status, error_code, char_count, updated_at)
+                VALUES (%s,'',%s,%s,%s,now())
+                ON CONFLICT (document_id) DO UPDATE SET
+                  index_status = CASE
+                    WHEN public.jdih_ai_documents.index_status = 'restricted' THEN 'restricted'
+                    ELSE excluded.index_status
+                  END,
+                  error_code = excluded.error_code,
+                  updated_at = now()
+                """,
+                (doc_id, status, err, chunk_count),
+            )
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _record_error(doc_id: int, code: str):
     try:
         with db.conn() as c:
@@ -220,7 +266,14 @@ def _record_error(doc_id: int, code: str):
                 """
                 INSERT INTO public.jdih_ai_documents(document_id, metadata_hash, index_status, error_code, updated_at)
                 VALUES (%s,'', 'failed', %s, now())
-                ON CONFLICT (document_id) DO UPDATE SET index_status='failed', error_code=%s, updated_at=now()
+                ON CONFLICT (document_id) DO UPDATE SET
+                  index_status = CASE
+                    WHEN public.jdih_ai_documents.index_status IN ('restricted', 'ready', 'metadata_only')
+                    THEN public.jdih_ai_documents.index_status
+                    ELSE 'failed'
+                  END,
+                  error_code=%s,
+                  updated_at=now()
                 """,
                 (doc_id, code, code),
             )

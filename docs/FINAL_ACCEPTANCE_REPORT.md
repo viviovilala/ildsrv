@@ -328,14 +328,42 @@ browser/DB/API evidence. Remaining gaps are data-coverage, not defects, and are 
 | Mobile horizontal overflow | none (390px) | PASS |
 
 ## Not executed / out of scope (honest)
-- **LXC readiness + deploy/rollback drill**: not run (would require a separate LXC target).
-  Skrip LXC kini tersedia dan lolos `bash -n`; eksekusi nyata tetap tugas operator di LXC Console.
+- **Native LXC production deployment**: **NOT RUN** — operator-only, by design. What *was*
+  run in isolated containers: `scripts/lxc/selftest-linux.sh` (27/27 in Debian 12),
+  `testing/acceptance/lxc-update-drill.sh` (33/33) and `testing/acceptance/lxc-recovery-drill.sh`
+  (16/16), plus `scripts/lxc/blackbox-test.sh` against the live dev stack (31 checks, 0 failed).
+  Serving a real Apache/PHP-FPM/PostgreSQL host after an update still needs the target LXC.
 - **Large-scale scored faithfulness benchmark** for RAG: functional groundedness/abstention
   checks only, not a large benchmark.
 - **Full CMS media-management workflow** UI: media persisted via bind-mount; per-item upload
   UI not exhaustively exercised.
 - **Backend visual redesign to full heritage**: inner pages use the consistent green/gold admin
   theme; not a pixel-level re-skin (functional and branded).
+
+## Pembaruan 2026-12-27 (putaran rilis final)
+
+Ringkasan eksekusi nyata putaran ini. Semua angka berasal dari eksekusi hari ini.
+
+| Area | Hasil | Status |
+|---|---|---|
+| 11 controller backend tanpa view | 1 alias (`DokumenController` -> `/peraturan/*`), 10 pensiun; 3 granted -> 410, 7 ungranted -> 403 (otorisasi dulu), aksi tak dikenal 404 | PASS |
+| Halaman error 403/404/410/500 | menampilkan status sebenarnya; `homeUrl` array tidak lagi memicu "Array to string conversion" | PASS |
+| Status ekstraksi (938 `failed/OllamaError`) | artefak ketersediaan Ollama; embedding kini tahap terpisah, `_record_error` tidak menimpa `restricted`/`ready`/`metadata_only` | PASS (kode); relabel 938 baris = langkah operator, NOT RUN |
+| AI / IR / RAG | `accept_ai.py` 36/0/0 (generation aktif, jawaban grounded 34.9 s), `accept_semantic.py` 11/0, `test_ingest_status.py` 6/0 | PASS |
+| Evaluasi IR held-out | all-queries R@1 0.800 / R@5 1.000 / MRR 0.900 / nDCG@10 0.895; held-out n=8 R@1 0.625 / R@5 1.000 / P@5 0.350 / MRR 0.8125 / nDCG@10 0.851; abstention 3/3 | PASS |
+| Tiga mode Tanya AI | `search` (hybrid, 5 hasil, 2.12 s), `chat` (grounded, sitasi `[1,2,3]`), `summary` (5187 ok, 5181 404) | PASS |
+| Suite Codeception | 127 tes, 571 asersi, 0 gagal | PASS |
+| Privasi lampiran | 5181/5182/5183/5191 preview+download 404 tanpa byte PDF; 5187 200 | PASS |
+| Sweep 6 viewport | 30/30 cek di tiap viewport, termasuk `float-hides-nothing` dan `no-console-errors` | PASS |
+| Kontras | 201 node, 0 di bawah AA | PASS |
+| Blackbox HTTP | 31 cek, 0 gagal | PASS |
+| Drill update instalasi lama | 33 pass / 0 fail | PASS |
+| Drill recovery / rollback | 16 pass / 0 fail | PASS |
+| Keamanan dependensi | 30 advisory / 8 paket -> 2 advisory / 1 paket (dev-only); `yiisoft/yii2` 2.0.55 -> 2.0.56 | PASS |
+| Deploy produksi LXC | tidak dijalankan | NOT RUN (operator) |
+
+Detail temuan keamanan (severity, bukti, mitigasi, dampak) ada di
+`docs/SECURITY_FINDINGS.md`. Area yang sengaja tidak diuji juga dicantumkan di sana.
 
 ## Conclusion
 Every requirement that could be executed against the live ildis_prod deployment has been

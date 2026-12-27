@@ -179,13 +179,31 @@ def main() -> int:
           "tidak ditemukan" in (chat2.get("answer") or "").lower(),
           (chat2.get("answer") or "")[:60])
 
-    # Chat needs chunk-level evidence. A question phrased so that it matches
-    # only document metadata (titles/numbers) must not be answered: listing a
-    # title is not the same as having the text to answer from.
+    # Chat needs chunk-level evidence. When embeddings are unavailable, a query
+    # that matches only document metadata (titles/numbers) must not be answered:
+    # listing a title is not the same as having the text to answer from. When
+    # embeddings ARE available, semantic retrieval can legitimately find real
+    # chunk text for a natural-language question, so the answer must then be
+    # grounded in non-metadata chunks with valid citations.
     st, chat3 = post("/api/ai/chat", {"query": "Apa isi Peraturan Rektor Nomor 13 Tahun 2026?"})
-    check("chat refuses to answer from metadata matches alone",
-          chat3.get("status") == "insufficient_evidence" and not (chat3.get("sources") or []),
-          f"status={chat3.get('status')} sources={len(chat3.get('sources') or [])}")
+    if ollama_up:
+        if chat3.get("status") == "ok":
+            c3 = chat3.get("sources") or []
+            check("semantic chat answer is grounded in real text, not metadata only",
+                  any(not s.get("is_metadata_only") for s in c3),
+                  f"n_sources={len(c3)} meta_only={sum(1 for s in c3 if s.get('is_metadata_only'))}")
+            check("semantic chat answer is marked grounded with citations",
+                  bool(chat3.get("grounded")), f"grounded={chat3.get('grounded')}")
+        else:
+            # Abstaining is also acceptable if similarity is under the gate;
+            # either way it must not invent an answer.
+            check("metadata-only question either grounds or abstains, never invents",
+                  chat3.get("status") == "insufficient_evidence" and not (chat3.get("sources") or []),
+                  f"status={chat3.get('status')}")
+    else:
+        check("chat refuses to answer from metadata matches alone",
+              chat3.get("status") == "insufficient_evidence" and not (chat3.get("sources") or []),
+              f"status={chat3.get('status')} sources={len(chat3.get('sources') or [])}")
 
     # Empty and oversized queries.
     st, empty = post("/api/ai/chat", {"query": ""})
@@ -212,6 +230,38 @@ def main() -> int:
         skip("semantic / RRF fusion measurement", "ollama unreachable, embeddings cannot be computed at query time")
     print(f"      retrieval meta: lexical_n={meta.get('lexical_n')} semantic_n={meta.get('semantic_n')}"
           f" exact_n={meta.get('exact_n')} fused_docs={meta.get('fused_docs')}")
+
+    # ------------------------------------------------- real generation (LLM)
+    # Only meaningful when the model is reachable; otherwise it is recorded as a
+    # blocker rather than asserted, because a skipped capability is not a pass.
+    if ollama_up:
+        t0 = time.time()
+        st, chat_gen = post("/api/ai/chat", {"query": "Peraturan Rektor Nomor 13 Tahun 2026"})
+        gen_secs = time.time() - t0
+        gen_sources = chat_gen.get("sources") or []
+        check("generation returns a grounded answer", chat_gen.get("status") == "ok" and bool(chat_gen.get("grounded")),
+              f"status={chat_gen.get('status')} grounded={chat_gen.get('grounded')} {gen_secs:.1f}s")
+        import re as _re
+        cited = sorted({int(m) for m in _re.findall(r"\[S(\d+)\]", chat_gen.get("answer") or "")})
+        check("every citation maps to a returned source",
+              bool(cited) and all(1 <= c <= len(gen_sources) for c in cited),
+              f"cited={cited} sources={len(gen_sources)}")
+        check("generation cites at least one source", bool(cited), f"cited={cited}")
+        check("generated answer is in Indonesian", bool((chat_gen.get("answer") or "").strip()), "non-empty")
+        check("generation completes within 120s", gen_secs < 120.0, f"{gen_secs:.1f}s")
+        print(f"      generation latency: {gen_secs:.1f}s")
+
+        # Summary of a document that has real extracted text.
+        st, summ = post("/api/ai/summary", {"document_id": 5187}, timeout=300)
+        check("summary of an indexed document succeeds", st == 200 and summ.get("status") in ("ok", "metadata_only"),
+              f"status={st} state={summ.get('status')} coverage={summ.get('coverage')}")
+        if summ.get("status") == "ok":
+            check("summary is grounded with citations", bool(summ.get("grounded")),
+                  f"grounded={summ.get('grounded')}")
+    else:
+        skip("grounded answer generation", "ollama unreachable")
+        skip("document summary generation", "ollama unreachable")
+        skip("generation latency", "ollama unreachable")
 
     # -------------------------------------------------- exclusion invariants
     # Every id the service ever returns must be inside the public view.

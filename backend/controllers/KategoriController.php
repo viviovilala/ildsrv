@@ -2,156 +2,27 @@
 
 namespace backend\controllers;
 
-use Yii;
-use backend\models\Kategori;
-use backend\models\search\KategoriSearch;
-use yii\web\Controller;
-use yii\web\NotFoundHttpException;
-use yii\filters\VerbFilter;
-use yii\web\UploadedFile;
-use backend\models\DokumenJdih;
+use common\components\RetiredFeatureController;
 
 /**
- * KategoriController implements the CRUD actions for Kategori model.
+ * Retired: category master data.
+ *
+ * The feature never existed in this application. `backend\models\Kategori`
+ * points at a `kategori` table that is empty, and no backend view, no frontend
+ * feature and no controller outside this one references the model. The
+ * controller's actions render a `kategori` view directory that has never been
+ * committed.
+ *
+ * Master data for document management is served by `TipeDokumenController`
+ * (`/tipe-dokumen/*`, table `document_type`), which is complete.
+ *
+ * RBAC still grants `pustakawan` seven `/kategori/*` permissions, so the route
+ * must answer something deliberate rather than raise a missing-view error.
  */
-class KategoriController extends Controller
+class KategoriController extends RetiredFeatureController
 {
     /**
      * @inheritdoc
      */
-    public function behaviors()
-    {
-        return [
-            'verbs' => [
-                'class' => VerbFilter::className(),
-                'actions' => [
-                    'delete' => ['POST'],
-                ],
-            ],
-        ];
-    }
-
-    /**
-     * Lists all Kategori models.
-     * @return mixed
-     */
-    public function actionIndex()
-    {
-        $searchModel = new KategoriSearch();
-        $dataProvider = $searchModel->search(Yii::$app->request->queryParams);
-
-        return $this->render('index', [
-            'searchModel' => $searchModel,
-            'dataProvider' => $dataProvider,
-        ]);
-    }
-
-    /**
-     * Displays a single Kategori model.
-     * @param integer $id
-     * @return mixed
-     */
-    public function actionView($id)
-    {
-        return $this->render('view', [
-            'model' => $this->findModel($id),
-        ]);
-    }
-
-    public function actionCreate()
-    {
-        $model = new Kategori();
-
-        if ($model->load(Yii::$app->request->post()))
-        {
-            if ($model->save()) 
-            {
-                Yii::$app->session->setFlash('success', 'Data Kategori berhasil ditambahkan');
-                return $this->redirect(['view', 'id' => $model->id]);
-            } else 
-            {
-                Yii::$app->session->setFlash('error', 'Data Kategori Gagal ditambahkan, periksa kembali ');
-                return $this->render('create', ['model' => $model]);
-            }
-
-        } else {
-            return $this->render('create', [
-                'model' => $model,
-            ]);
-        }
-    }
-
-
-    /**
-     * Updates an existing Kategori model.
-     * If update is successful, the browser will be redirected to the 'view' page.
-     * @param integer $id
-     * @return mixed
-     */
-    public function actionUpdate($id)
-    {
-        $model = $this->findModel($id);
-
-        if ($model->load(Yii::$app->request->post()) && $model->save()) {
-            Yii::$app->session->setFlash('success', 'Data Kategori berhasil diubah');
-            return $this->redirect(['view', 'id' => $model->id]);
-        } else {
-            return $this->render('update', [
-                'model' => $model,
-            ]);
-        }
-    }
-
-    /**
-     * Deletes an existing Kategori model.
-     * If deletion is successful, the browser will be redirected to the 'index' page.
-     * @param integer $id
-     * @return mixed
-     */
-    public function actionDelete($id)
-    {
-        try
-        {
-            $this->findModel($id)->delete();
-            Yii::$app->session->setFlash('danger', 'Data Kategori berhasil dihapus');
-            return $this->redirect(['index']);
-        }
-        catch(\yii\db\IntegrityException  $e)
-        {
-            Yii::$app->session->setFlash('error', "Data Kategori Tidak Dapat Dihapus Karena Dipakai Modul Lain");
-            return $this->redirect(['index']);
-        } 
-        
-        
-    }
-
-
-
-    /**
-     * Finds the Kategori model based on its primary key value.
-     * If the model is not found, a 404 HTTP exception will be thrown.
-     * @param integer $id
-     * @return Kategori the loaded model
-     * @throws NotFoundHttpException if the model cannot be found
-     */
-    protected function findModel($id)
-    {
-        if (($model = Kategori::findOne($id)) !== null) {
-            return $model;
-        } else {
-            throw new NotFoundHttpException('The requested page does not exist.');
-        }
-    }
-
-    public function actionParent($id)
-    {
-        Yii::$app->response->format = \yii\web\Response::FORMAT_JSON;
-        $institutionType = ($id == DokumenJdih::KEMENTERIAN_ID) ? 'Kementerian' : 'Lembaga';
-        $institutions = \backend\models\peraturan\Institutions::find()->where(['jenis' => $institutionType])->all();
-        $results = [];
-        foreach ($institutions as $institution) {
-            $results[] = ['id' => $institution->id, 'name' => $institution->nama];
-        }
-        return $results;
-    }
+    protected const FEATURE = 'Fitur Kategori';
 }

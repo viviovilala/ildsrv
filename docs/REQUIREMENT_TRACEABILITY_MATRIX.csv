@@ -35,12 +35,16 @@ Requirement,Category,Evidence,Status
 "Performance (page load)",QA, all 5 key pages < 1s DCL; responsive campus srcset mobile 87KB, PASS
 "Security: no secrets committed, no HAROUTER runtime dep",Security, git ls-files only .env.example; git grep harouter in runtime source empty, PASS
 "Codeception unit tests (no-DB)",QA, DocumentSlugTest 7/7 + AppAssetVersioningTest 1/1 PASS; FeedExportFilterTest fixed for Postgres quotes, PASS
-"Codeception unit tests (DB-backed)",QA, 10 tests ERROR 'could not find driver': dev host PHP 8.4.12 lacks pdo_pgsql (container has it); recorded BLOCKED, BLOCKED
+"Codeception unit tests (DB-backed)",QA,Full isolated suite in Docker (PHP 8.4 + pdo_pgsql): 127 tests / 571 assertions OK via testing/run-tests.ps1; host PHP lacks pdo_pgsql so the harness is required, PASS
 "JDIHN feed integration",Integration, /feed/document.json + /feed/dokumen.json -> 200 application/json, 1263 items each, PASS
 "SIRIDUM live reachability",Integration, public.jdih_public_document_ids = 1263 docs; SiridumPublic::ids() drives public scope + AI search; verified, PASS
 "RBAC non-superadmin denial test",Backend, temp pustakawan probe user -> 403 on /backend/admin/assignment/index; superadmin allowed; probe user deleted after test, PASS
 "AI rate limiter admission (atomic)",Security,AiController::throttleAi single conditional upsert (fixed-window); sequential 1->2->3->4->5 then reject=0; 8 parallel workers against seed=1 -> 4 admitted / 4 rejected, counter stayed at 5; migration uq_ai_rate_limit_key applied, PASS
 "Document reconciliation: verified classifications/numbers from actual PDFs (5180-5190), Pedoman staged as draft 5191",Data,_jdih_backups/20261211-preimport + docs/TEST_REPORT.md, PASS
-"AI re-index of corrected records",AI,Ollama endpoint unreachable from AI service,BLOCKED
-"Backend authenticated visual acceptance",Backend,Requires authorized login,BLOCKED
-"Codeception suites",Testing,Codeception 5 config drift + environment limits,docs/TEST_REPORT.md
+"AI re-index of corrected records",AI,"Code defect fixed and tested (testing/acceptance/test_ingest_status.py 6/0): embedding is now a separate fallible stage and _record_error no longer overwrites restricted/ready/metadata_only. Live relabel of the 938 failed/OllamaError rows is an operator ingest step (NOT RUN). Index currently holds 1,390 chunks across the 7 ready docs, all 768-d",PARTIAL
+"Backend authenticated visual acceptance",Backend,"Isolated acceptance stack, three synthetic roles: admin 16/0, no-role 10/0, pustakawan CRUD 8/0, backend route suite 28/0, alias denial 6/0",PASS
+"Codeception suites",Testing,"127 tests / 571 assertions, 0 failures, 0 errors, exit 0 (testing/run-tests.ps1); 48+17+24+8+2+10+18; includes SecurityAndCrudRegressionTest and RbacAuthorizationMatrixTest",PASS
+"Backend route reconciliation (11 view-less controllers)",Backend,"testing/acceptance/backend-route-inventory.md: DokumenController alias to /peraturan/*, 10 retired controllers (3 granted -> 410, 7 ungranted -> 403), unknown actions/controllers 404, RBAC never bypassed",PASS
+"Dependency security (composer audit)",Security,"Before: 30 advisories / 8 packages incl. yiisoft/yii2 2.0.55 (11, one high: AccessControl/VerbFilter route-alias bypass). After upgrade to 2.0.56 + fpdi 2.6.12 + symfony 8.1.15/8.2.2: 2 advisories / 1 package, dev-only gii excluded by --no-dev. Full suite green on the upgraded tree",PASS
+"Native LXC update drill",LXC,"testing/acceptance/lxc-update-drill.sh in debian:12: 33 pass / 0 fail (.env byte-preserved, DB untouched, vhost backed up and restored, refusals honoured)",PASS
+"Native LXC recovery / rollback drill",LXC,"testing/acceptance/lxc-recovery-drill.sh in postgres:16-alpine: 16 pass / 0 fail (pg_dump -Fc, restore into isolated scratch DB with matching table/row/content counts, corrupt dump refused, wrong checksum rejected, no stray DBs left)",PASS
