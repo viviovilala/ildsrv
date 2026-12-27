@@ -1,0 +1,42 @@
+﻿/* Inter (latin subset), self-hosted for offline/intranet deployments.
+
+   Downloaded from Google Fonts and committed under frontend/assets/fonts/inter
+   so the portal renders exactly the same without internet access and without
+   sending visitor IPs to fonts.googleapis.com. Regenerate with the official
+   css2 endpoint if the font ever changes.
+
+   Paths are relative to this stylesheet (frontend/assets/css/), so they resolve
+   to frontend/assets/fonts/inter/... The previous 'fonts/inter/...' prefix
+   resolved under css/ and returned 404 for every weight. */
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('../fonts/inter/inter-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('../fonts/inter/inter-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('../fonts/inter/inter-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('../fonts/inter/inter-700.woff2') format('woff2');
+}

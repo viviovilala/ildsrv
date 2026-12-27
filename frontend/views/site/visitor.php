@@ -3,8 +3,8 @@
 use yii\helpers\Html;
 
 $this->title = 'Statistik Pengunjung JDIH UPNVJT';
-$this->registerMetaTag(['name' => 'description', 'content' => 'Statistik pengunjung JDIH UPN Veteran Jawa Timur.']);
-$this->registerMetaTag(['name' => 'robots', 'content' => 'index, follow']);
+$this->registerMetaTag(['name' => 'description', 'content' => 'Statistik pengunjung JDIH UPN Veteran Jawa Timur.'], 'description');
+$this->registerMetaTag(['name' => 'robots', 'content' => 'index, follow'], 'robots');
 
 $s = $stats;
 

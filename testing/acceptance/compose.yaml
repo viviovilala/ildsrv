@@ -1,0 +1,78 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: jdih_acceptance
+      POSTGRES_USER: jdih_acceptance
+      POSTGRES_PASSWORD: acceptance-only-not-for-production
+    command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jdih_acceptance -d jdih_acceptance"]
+      interval: 2s
+      timeout: 3s
+      retries: 40
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - acceptance-pgdata:/var/lib/postgresql/data
+    restart: "no"
+
+  app:
+    image: ildis-prod-app:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18082:80"
+    environment:
+      YII_ENV: prod
+      YII_DEBUG: "0"
+      DB_HOST: db
+      DB_USER: jdih_acceptance
+      DB_PASSWORD: acceptance-only-not-for-production
+      DB_DATABASE: jdih_acceptance
+      DB_DATABASE_PORT: "5432"
+      COOKIE_VALIDATION_KEY_BE: acceptance-only-cookie-key-backend
+      COOKIE_VALIDATION_KEY_FE: acceptance-only-cookie-key-frontend
+      PUBLIC_DOMAIN: http://localhost:18082
+      JDIH_AI_ENABLED: "false"
+      JDIH_RAG_ENABLED: "false"
+      JDIH_HYBRID_SEARCH_ENABLED: "false"
+      JDIH_INDEX_ON_START: "0"
+      RECAPTCHA_ENABLED: "false"
+      RECAPTCHA_SITE_KEY: ""
+      RECAPTCHA_SECRET_KEY: ""
+    volumes:
+      - ../../testing/acceptance/env.acceptance:/var/www/.env:ro
+      - ../../frontend/views:/var/www/frontend/views:ro
+      - ../../frontend/controllers:/var/www/frontend/controllers:ro
+      - ../../backend/controllers:/var/www/backend/controllers:ro
+      - ../../backend/views:/var/www/backend/views:ro
+      - ../../backend/modules:/var/www/backend/modules:ro
+      - ../../backend/config:/var/www/backend/config:ro
+      - ../../backend/assets_b:/var/www/backend/assets_b:ro
+      - ../../common/assets:/var/www/common/assets:ro
+      - ../../common/components:/var/www/common/components:ro
+      - ../../common/widgets:/var/www/common/widgets:ro
+      - ../../frontend/assets/css:/var/www/frontend/assets/css:ro
+      - ../../frontend/assets/js:/var/www/frontend/assets/js:ro
+      - ../../frontend/assets/img:/var/www/frontend/assets/img:ro
+      # nginx serves the site from /var/www, so `/images/...` resolves to
+      # /var/www/images and not /var/www/frontend/web/images. Production binds
+      # these three paths explicitly; without the same binds here every hero,
+      # pattern and logo request 404s and the browser sweep reports console
+      # errors that do not exist in production.
+      - ../../frontend/web/images/campus:/var/www/images/campus:ro
+      - ../../frontend/web/images/patterns:/var/www/images/patterns:ro
+      - ../../frontend/web/images/upnvjt-building.png:/var/www/images/upnvjt-building.png:ro
+      - ../../frontend/web/images/upnvjt-logo-yellow.png:/var/www/images/upnvjt-logo-yellow.png:ro
+      # Berita cover images are served from /var/www/uploads/berita in
+      # production; without this bind the news page requests 404.
+      - ../../frontend/web/uploads/berita:/var/www/uploads/berita:ro
+      - ../../frontend/assets/AppAsset.php:/var/www/frontend/assets/AppAsset.php:ro
+      - ../../frontend/assets/JdihUiAsset.php:/var/www/frontend/assets/JdihUiAsset.php:ro
+      - ../../frontend/assets/YupiAsset.php:/var/www/frontend/assets/YupiAsset.php:ro
+    restart: "no"
+
+volumes:
+  acceptance-pgdata:

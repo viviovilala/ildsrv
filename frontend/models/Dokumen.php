@@ -203,6 +203,23 @@ class Dokumen extends \yii\db\ActiveRecord
         return new DocumentQuery(get_called_class());
     }
 
+    public function getAttachments()
+    {
+        return $this->hasMany(DataLampiran::class, ['id_dokumen' => 'id'])
+            ->orderBy(['urutan' => SORT_ASC, 'id' => SORT_ASC]);
+    }
+
+    public function getSubjects()
+    {
+        return $this->hasMany(DataSubyek::class, ['id_dokumen' => 'id']);
+    }
+
+    public function getAuthors()
+    {
+        return $this->hasMany(Pengarang::class, ['id' => 'nama_pengarang'])
+            ->viaTable('data_pengarang', ['id_dokumen' => 'id']);
+    }
+
     public function behaviors()
     {
         return [
@@ -219,8 +236,8 @@ class Dokumen extends \yii\db\ActiveRecord
             ],
             'blameable' => [
                 'class' => BlameableBehavior::className(),
-                'createdByAttribute' => 'created_by',
-                'updatedByAttribute' => 'updated_by',
+                'createdByAttribute' => '_created_by',
+                'updatedByAttribute' => '_updated_by',
             ],
         ];
     }

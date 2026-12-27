@@ -8,6 +8,7 @@ use backend\models\Peraturan;
 use backend\models\Pengarang;
 use backend\models\LogPustakawan;
 use common\components\DateHelper;
+use common\components\DocumentStorage;
 use backend\models\JenisPeraturan;
 use backend\models\DataPengarang;
 use backend\models\DataSubyek;
@@ -45,6 +46,9 @@ class PeraturanController extends Controller
                 'class' => VerbFilter::className(),
                 'actions' => [
                     'delete' => ['POST'],
+                    'hapus-lampiran' => ['POST'],
+                    'hapus-abstrak' => ['POST'],
+                    'inactive' => ['POST'],
                 ],
             ],
         ];
@@ -135,300 +139,303 @@ class PeraturanController extends Controller
 
     public function actionCreate2()
     {
-        $model = new Peraturan();
-        $lampiran = new DataLampiran();
-        $teu = new DataPengarang();
-        $log = new LogPustakawan();
-
-        if ($model->load(Yii::$app->request->post()) && $lampiran->load(Yii::$app->request->post()) && $teu->load(Yii::$app->request->post())) {
-
-            $model->tipe_dokumen = DokumenJdih::TYPE_PERATURAN;
-            $jenisperaturan = JenisPeraturan::findOne($model->jenis_peraturan);
-            if (!empty($jenisperaturan)) {
-                $model->jenis_peraturan = $jenisperaturan->name;
-                $model->singkatan_jenis = $jenisperaturan->singkatan;
-            }
-
-            $abstrak = UploadedFile::getInstance($model, 'abstrak');
-            if (!empty($abstrak)) {
-                $model->abstrak = FileHelper::sanitizeFilename($abstrak->name);
-                $path = Yii::getAlias('@common') . '/dokumen/' . $model->abstrak;
-                $abstrak->saveAs($path);
-            }
-            if (!$model->save()) {
-                Yii::$app->session->setFlash('error', 'Gagal menyimpan data peraturan.');
-                return $this->render('create', [
-                    'model' => $model,
-                    'lampiran' => $lampiran,
-                    'teu' => $teu,
-                ]);
-            }
-
-            $lampiran->id_dokumen = $model->id;
-            $dokumen_lampiran = UploadedFile::getInstance($lampiran, 'dokumen_lampiran');
-
-            if (!empty($dokumen_lampiran)) {
-                $lampiran->dokumen_lampiran = $this->savePublicPdf($dokumen_lampiran);
-            }
-            $lampiran->url_lampiran = 'uploads/dokumen/' . $lampiran->dokumen_lampiran;
-
-            if (!$lampiran->save()) {
-                Yii::$app->session->setFlash('error', 'Gagal menyimpan data lampiran.');
-            }
-
-            $teu->id_dokumen = $model->id;
-            $teu->save();
-
-
-            $log->dokumen_id = $model->id;
-            $log->controller = 'Peraturan';
-            $log->aksi = 'Tambah Peraturan';
-            $log->keterangan = 'User ' . \Yii::$app->user->identity->username . ' melakukan tambah data peraturan pada ' . DateHelper::formatIndonesian(date('Y-m-d H:i:s'));
-            $log->save();
-
-            Yii::$app->session->setFlash('success', 'Data Peraturan berhasil ditambahkan');
-            return $this->redirect(['view', 'id' => $model->id]);
-        } else {
-            Yii::$app->session->setFlash('warning', 'Pastikan Data Tajuk Entry Utama Sudah diinput terlebih dahulu');
-            return $this->render('create', [
-                'model' => $model,
-                'lampiran' => $lampiran,
-                'teu' => $teu,
-
-            ]);
-        }
+        return $this->createPeraturan(true);
     }
 
     public function actionCreate()
     {
+        return $this->createPeraturan(false);
+    }
+
+    private function createPeraturan(bool $withTeu)
+    {
         $model = new Peraturan();
+        $model->tipe_dokumen = DokumenJdih::TYPE_PERATURAN;
+        $model->is_publish = 0;
         $lampiran = new DataLampiran();
-        $teu = new DataPengarang();
-        $log = new LogPustakawan();
+        $teu = $withTeu ? new DataPengarang() : null;
 
-        if ($model->load(Yii::$app->request->post()) && $lampiran->load(Yii::$app->request->post())) {
-
+        if ($model->load(Yii::$app->request->post())) {
+            $this->restoreManagedDocumentFields($model);
             $model->tipe_dokumen = DokumenJdih::TYPE_PERATURAN;
-            $jenisperaturan = JenisPeraturan::findOne($model->jenis_peraturan);
-            if (!empty($jenisperaturan)) {
-                $model->jenis_peraturan = $jenisperaturan->name;
-                $model->singkatan_jenis = $jenisperaturan->singkatan;
-                $model->dokumen_type_id = $jenisperaturan->id;
+            $model->is_publish = 0;
+            $this->loadAttachmentMetadata($lampiran);
+            if ($teu !== null) {
+                $teu->load(Yii::$app->request->post());
             }
+            $this->normalizeDocumentType($model);
 
-            $abstrak = UploadedFile::getInstance($model, 'abstrak');
-            if (!empty($abstrak)) {
-                $model->abstrak = FileHelper::sanitizeFilename($abstrak->name);
-                $path = Yii::getAlias('@common') . '/dokumen/' . $model->abstrak;
-                $abstrak->saveAs($path);
+            if ($this->saveDocument($model, $lampiran, $teu)) {
+                Yii::$app->session->setFlash('success', 'Data Peraturan berhasil ditambahkan sebagai draft.');
+                return $this->redirect(['view', 'id' => $model->id]);
             }
-
-            $model->jenis_peraturan = htmlentities($model->jenis_peraturan);
-            $model->bentuk_peraturan = htmlentities($model->bentuk_peraturan);
-            $model->judul = htmlentities($model->judul);
-            $model->nomor_peraturan = htmlentities($model->nomor_peraturan);
-            $model->tahun_terbit = htmlentities($model->tahun_terbit);
-            $model->tempat_terbit = htmlentities($model->tempat_terbit);
-            $model->tanggal_penetapan = htmlentities($model->tanggal_penetapan);
-            $model->penandatanganan = htmlentities($model->penandatanganan);
-            $model->tanggal_pengundangan = htmlentities($model->tanggal_pengundangan);
-            $model->pemrakarsa = htmlentities($model->pemrakarsa);
-            $model->sumber = htmlentities($model->sumber);
-            
-            if (!$model->save()) {
-                Yii::$app->session->setFlash('error', 'Gagal menyimpan data peraturan.');
-                return $this->render('create2', [
-                    'model' => $model,
-                    'lampiran' => $lampiran,
-                ]);
-            }
-
-            $lampiran->id_dokumen = $model->id;
-            $dokumen_lampiran = UploadedFile::getInstance($lampiran, 'dokumen_lampiran');
-
-            if (!empty($dokumen_lampiran)) {
-                $lampiran->dokumen_lampiran = $this->savePublicPdf($dokumen_lampiran);
-            }
-            $lampiran->url_lampiran = 'uploads/dokumen/' . $lampiran->dokumen_lampiran;
-
-            if (!$lampiran->save()) {
-                Yii::$app->session->setFlash('error', 'Gagal menyimpan data lampiran.');
-            }
-
-            $log->dokumen_id = $model->id;
-            $log->controller = 'Peraturan';
-            $log->aksi = 'Tambah Peraturan';
-            $log->keterangan = 'User ' . \Yii::$app->user->identity->username . ' melakukan tambah data peraturan pada ' . DateHelper::formatIndonesian(date('Y-m-d H:i:s'));
-            $log->save();
-
-            Yii::$app->session->setFlash('success', 'Data Peraturan berhasil ditambahkan');
-            return $this->redirect(['view', 'id' => $model->id]);
-        } else {
-
-            return $this->render('create2', [
-                'model' => $model,
-                'lampiran' => $lampiran,
-
-
-            ]);
         }
+
+        return $this->render($withTeu ? 'create' : 'create2', [
+            'model' => $model,
+            'lampiran' => $lampiran,
+            'teu' => $teu,
+        ]);
     }
 
     public function actionUpdate($id)
     {
         $model = $this->findModel($id);
-        $lampiran = DataLampiran::find()->where(['id_dokumen' => $id])->one() ?: new DataLampiran(['id_dokumen' => $id]);
-        $old_abstrak = $model->abstrak;
+        $lampiran = DataLampiran::find()->where(['id_dokumen' => $model->id])
+            ->orderBy(['urutan' => SORT_ASC, 'id' => SORT_ASC])->one()
+            ?: new DataLampiran(['id_dokumen' => $model->id]);
 
-        if ($model->load(Yii::$app->request->post()) && $lampiran->load(Yii::$app->request->post())) {
+        if ($model->load(Yii::$app->request->post())) {
+            $this->restoreManagedDocumentFields($model);
+            $this->loadAttachmentMetadata($lampiran);
+            $this->normalizeDocumentType($model);
 
-            $jenisperaturan = JenisPeraturan::find()->where(['name' => $model->jenis_peraturan])->one();
-            if (!empty($jenisperaturan)) {
-                $model->jenis_peraturan = $jenisperaturan->name;
-                $model->singkatan_jenis = $jenisperaturan->singkatan;
-            }
-
-            $abstrak = UploadedFile::getInstance($model, 'abstrak');
-            if (!empty($abstrak)) {
-                $model->abstrak = FileHelper::sanitizeFilename($abstrak->name);
-                $path = Yii::getAlias('@common') . '/dokumen/' . $model->abstrak;
-                $abstrak->saveAs($path);
-            } else {
-                $model->abstrak = $old_abstrak;
-            }
-
-            $jenisperaturan = JenisPeraturan::findOne($model->jenis_peraturan);
-            if (!empty($jenisperaturan)) {
-                $model->jenis_peraturan = $jenisperaturan->name;
-                $model->bentuk_peraturan = $jenisperaturan->name;
-            }
-            
-            $model->jenis_peraturan = htmlentities($model->jenis_peraturan);
-            $model->bentuk_peraturan = htmlentities($model->bentuk_peraturan);
-            $model->judul = htmlentities($model->judul);
-            $model->nomor_peraturan = htmlentities($model->nomor_peraturan);
-            $model->tahun_terbit = htmlentities($model->tahun_terbit);
-            $model->tempat_terbit = htmlentities($model->tempat_terbit);
-            $model->tanggal_penetapan = htmlentities($model->tanggal_penetapan);
-            $model->penandatanganan = htmlentities($model->penandatanganan);
-            $model->tanggal_pengundangan = htmlentities($model->tanggal_pengundangan);
-            $model->pemrakarsa = htmlentities($model->pemrakarsa);
-            $model->sumber = htmlentities($model->sumber);
-
-            $newPdf = UploadedFile::getInstance($lampiran, 'dokumen_lampiran');
-            if ($newPdf) {
-                $lampiran->dokumen_lampiran = $this->savePublicPdf($newPdf);
-                $lampiran->url_lampiran = 'uploads/dokumen/' . $lampiran->dokumen_lampiran;
-            }
-
-            if ($model->save() && $lampiran->save()) {
-                $log = new LogPustakawan();
-                $log->dokumen_id = $id;
-                $log->controller = 'Peraturan';
-                $log->aksi = 'Ubah Peraturan';
-                $log->keterangan = 'User ' . \Yii::$app->user->identity->username . ' melakukan ubah data peraturan pada ' . DateHelper::formatIndonesian(date('Y-m-d H:i:s'));
-                $log->save();
-                Yii::$app->session->setFlash('success', 'Data Peraturan berhasil diubah');
+            if ($this->saveDocument($model, $lampiran)) {
+                Yii::$app->session->setFlash('success', 'Data Peraturan berhasil diubah.');
                 return $this->redirect(['view', 'id' => $model->id]);
             }
         }
 
-        return $this->render('update', [
-            'model' => $model,
-            'lampiran' => $lampiran,
-        ]);
+        return $this->render('update', ['model' => $model, 'lampiran' => $lampiran]);
     }
 
     public function actionUbahAbstrak($id)
     {
         $model = $this->findModel($id);
-        $old_abstrak = $model->abstrak;
-
-        if ($model->load(Yii::$app->request->post())) {
-
-            $abstrak = UploadedFile::getInstance($model, 'abstrak');
-            if (!empty($abstrak)) {
-                $model->abstrak = FileHelper::sanitizeFilename($abstrak->name);
-                $path = Yii::getAlias('@common') . '/dokumen/' . $model->abstrak;
-                $abstrak->saveAs($path);
-            } else {
-                $model->abstrak = $old_abstrak;
-            }
-
-            if ($model->save()) {
-                $log = new LogPustakawan();
-                $log->dokumen_id = $id;
-                $log->controller = 'Peraturan';
-                $log->aksi = 'Ubah Peraturan';
-                $log->keterangan = 'User ' . \Yii::$app->user->identity->username . ' melakukan ubah data peraturan pada ' . DateHelper::formatIndonesian(date('Y-m-d H:i:s'));
-                $log->save();
-                Yii::$app->session->setFlash('success', 'Data Peraturan berhasil diubah');
+        if (Yii::$app->request->isPost) {
+            // This form may replace the abstract, but must not update unrelated metadata.
+            $lampiran = new DataLampiran(['id_dokumen' => $model->id]);
+            if ($this->saveDocument($model, $lampiran, null, true)) {
+                Yii::$app->session->setFlash('success', 'Dokumen abstrak berhasil diubah.');
                 return $this->redirect(['view', 'id' => $model->id]);
             }
-        } else {
-            return $this->render('update-abstrak', [
-                'model' => $model,
-            ]);
+        }
+
+        return $this->render('update-abstrak', ['model' => $model]);
+    }
+
+    /**
+     * Saves metadata, uploaded files, related records and audit log as one operation.
+     * Existing files remain available if validation or the database transaction fails.
+     */
+    private function saveDocument(
+        Peraturan $model,
+        DataLampiran $lampiran,
+        ?DataPengarang $teu = null,
+        bool $abstractOnly = false
+    ): bool {
+        $newFiles = [];
+        $oldAbstract = $model->abstrak;
+        $oldAttachment = $lampiran->dokumen_lampiran;
+        $oldAttachmentUrl = $lampiran->url_lampiran;
+        $wasNew = $model->isNewRecord;
+        $oldId = $model->id;
+        $transaction = Yii::$app->db->beginTransaction();
+        $uploadTarget = $model;
+        $uploadAttribute = 'abstrak';
+
+        try {
+            if ($model->hasErrors()) {
+                throw new \DomainException('Validasi jenis peraturan gagal.');
+            }
+            $abstract = UploadedFile::getInstance($model, 'abstrak');
+            $file = $abstractOnly ? null : UploadedFile::getInstance($lampiran, 'dokumen_lampiran');
+            if ($abstractOnly && $abstract === null) {
+                $model->addError('abstrak', 'Pilih file PDF untuk dokumen abstrak.');
+                throw new \DomainException('PDF abstrak wajib diunggah.');
+            }
+            if ($abstract !== null) {
+                $model->abstrak = $this->savePublicPdf($abstract);
+                $newFiles[] = $model->abstrak;
+            }
+            if ($file !== null) {
+                $uploadTarget = $lampiran;
+                $uploadAttribute = 'dokumen_lampiran';
+                $lampiran->dokumen_lampiran = $this->savePublicPdf($file);
+                $newFiles[] = $lampiran->dokumen_lampiran;
+                $lampiran->url_lampiran = null;
+                if (trim((string) $lampiran->judul_lampiran) === '') {
+                    $lampiran->judul_lampiran = $file->name;
+                }
+            }
+            if (!$abstractOnly && $lampiran->isNewRecord && $file === null
+                && trim((string) $lampiran->judul_lampiran) !== '') {
+                $lampiran->addError('dokumen_lampiran', 'Pilih file PDF untuk lampiran.');
+                throw new \DomainException('PDF wajib diunggah.');
+            }
+
+            if (!$model->save()) {
+                throw new \DomainException('Validasi metadata gagal.');
+            }
+            if (!$abstractOnly && (!$lampiran->isNewRecord || $file !== null)) {
+                $lampiran->id_dokumen = $model->id;
+                if (!$lampiran->save()) {
+                    throw new \DomainException('Validasi lampiran gagal.');
+                }
+            }
+            if ($teu !== null) {
+                $teu->id_dokumen = $model->id;
+                if (!$teu->save()) {
+                    throw new \DomainException('Validasi T.E.U gagal.');
+                }
+            }
+
+            $this->writeAudit($model->id, $wasNew ? 'Tambah Peraturan' : 'Ubah Peraturan');
+            $transaction->commit();
+            return true;
+        } catch (\InvalidArgumentException $e) {
+            $uploadTarget->addError($uploadAttribute, $e->getMessage());
+        } catch (\DomainException $e) {
+            Yii::$app->session->setFlash('error', 'Data belum disimpan. Periksa pesan validasi pada form.');
+        } catch (\Throwable $e) {
+            Yii::error($e, __METHOD__);
+            Yii::$app->session->setFlash('error', 'Data gagal disimpan. Silakan coba kembali atau hubungi administrator.');
+        }
+
+        if ($transaction->isActive) {
+            $transaction->rollBack();
+        }
+        foreach ($newFiles as $filename) {
+            DocumentStorage::deleteNew($filename);
+        }
+        $model->abstrak = $oldAbstract;
+        $lampiran->dokumen_lampiran = $oldAttachment;
+        $lampiran->url_lampiran = $oldAttachmentUrl;
+        if ($wasNew) {
+            $model->setOldAttributes(null);
+            $model->id = $oldId;
+        }
+        return false;
+    }
+
+    private function restoreManagedDocumentFields(Peraturan $model): void
+    {
+        foreach ([
+            'tipe_dokumen', 'is_publish', 'abstrak', 'gambar_sampul', '_created_by', '_updated_by',
+            'created_at', 'updated_at', 'hit_see', 'hit_download',
+        ] as $attribute) {
+            $model->setAttribute($attribute, $model->getOldAttribute($attribute));
+        }
+    }
+
+    private function loadAttachmentMetadata(DataLampiran $model): void
+    {
+        $oldAttributes = $model->getAttributes();
+        $model->load(Yii::$app->request->post());
+        foreach ([
+            'id_dokumen', 'dokumen_lampiran', 'url_lampiran', '_created_by', '_updated_by',
+            'created_at', 'updated_at',
+        ] as $attribute) {
+            $model->setAttribute($attribute, $oldAttributes[$attribute]);
+        }
+    }
+
+    private function normalizeDocumentType(Peraturan $model): void
+    {
+        $value = $model->jenis_peraturan;
+        if (!is_scalar($value)) {
+            $model->addError('jenis_peraturan', 'Pilih jenis peraturan yang valid.');
+            return;
+        }
+        $type = ctype_digit((string) $value)
+            ? JenisPeraturan::findOne($value)
+            : JenisPeraturan::find()->where(['name' => $value])->one();
+
+        // Only a type within the Peraturan hierarchy may classify this document.
+        if ($type === null || !$this->isPeraturanType($type)) {
+            $model->addError('jenis_peraturan', 'Pilih jenis peraturan yang valid.');
+            return;
+        }
+        $model->jenis_peraturan = $type->name;
+        $model->singkatan_jenis = $type->singkatan;
+        $model->dokumen_type_id = $type->id;
+    }
+
+    private function isPeraturanType(JenisPeraturan $type): bool
+    {
+        $visited = [];
+        while ($type !== null && !isset($visited[$type->id])) {
+            if ((int) $type->parent_id === DokumenJdih::TYPE_PERATURAN) {
+                return true;
+            }
+            $visited[$type->id] = true;
+            $type = JenisPeraturan::findOne($type->parent_id);
+        }
+        return false;
+    }
+
+    private function writeAudit($documentId, string $action): void
+    {
+        $log = new LogPustakawan([
+            'dokumen_id' => $documentId,
+            'controller' => 'Peraturan',
+            'aksi' => $action,
+            'keterangan' => 'User ' . Yii::$app->user->identity->username . ' melakukan ' . $action
+                . ' pada ' . DateHelper::formatIndonesian(date('Y-m-d H:i:s')),
+        ]);
+        if (!$log->save()) {
+            throw new \RuntimeException('Audit log tidak dapat disimpan.');
         }
     }
 
     public function actionHapusAbstrak($id)
     {
         $model = Abstrak::findOne($id);
-        $model->delete();
-        $log = new LogPustakawan();
-        $log->dokumen_id = $model->id_dokumen;
-        $log->controller = 'Peraturan';
-        $log->aksi = 'Hapus Abstrak';
-        $log->keterangan = 'User ' . \Yii::$app->user->identity->username . ' melakukan hapus data abstrak peraturan pada ' . DateHelper::formatIndonesian(date('Y-m-d H:i:s'));
-        $log->save();
-        Yii::$app->session->setFlash('danger', 'Data Abstrak berhasil dihapus');
-        return $this->redirect(['view', 'id' => $model->id_dokumen]);
+        if ($model === null) {
+            throw new NotFoundHttpException('Data abstrak tidak ditemukan.');
+        }
+        $this->findModel($model->id_dokumen);
+        $documentId = $model->id_dokumen;
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            if ($model->delete() === false) {
+                throw new \RuntimeException('Data abstrak gagal dihapus.');
+            }
+            $this->writeAudit($documentId, 'Hapus Abstrak');
+            $transaction->commit();
+            Yii::$app->session->setFlash('success', 'Data Abstrak berhasil dihapus.');
+        } catch (\Throwable $e) {
+            $transaction->rollBack();
+            Yii::error($e, __METHOD__);
+            Yii::$app->session->setFlash('error', 'Data Abstrak gagal dihapus.');
+        }
+        return $this->redirect(['view', 'id' => $documentId]);
     }
 
     public function actionDelete($id)
     {
+        $model = $this->findModel($id);
+        $transaction = Yii::$app->db->beginTransaction();
         try {
-            $this->findModel($id)->delete();
-
-            $log = new LogPustakawan();
-            $log->dokumen_id = $id;
-            $log->controller = 'Peraturan';
-            $log->aksi = 'Hapus Peraturan';
-            $log->keterangan = 'User ' . \Yii::$app->user->identity->username . ' melakukan hapus data peraturan pada ' . DateHelper::formatIndonesian(date('Y-m-d H:i:s'));
-            $log->save();
-
-            Yii::$app->session->setFlash('danger', 'Data Peraturan berhasil dihapus');
-            return $this->redirect(['index']);
-        } catch (\yii\db\IntegrityException  $e) {
-            Yii::$app->session->setFlash('error', "Data Peraturan Tidak Dapat Dihapus Karena Dipakai Modul Lain");
-            return $this->redirect(['index']);
+            if ($model->delete() === false) {
+                throw new \RuntimeException('Data peraturan gagal dihapus.');
+            }
+            $this->writeAudit($id, 'Hapus Peraturan');
+            $transaction->commit();
+            Yii::$app->session->setFlash('success', 'Data Peraturan berhasil dihapus.');
+        } catch (\yii\db\IntegrityException $e) {
+            $transaction->rollBack();
+            Yii::$app->session->setFlash('error', 'Data Peraturan tidak dapat dihapus karena dipakai modul lain.');
+        } catch (\Throwable $e) {
+            $transaction->rollBack();
+            Yii::error($e, __METHOD__);
+            Yii::$app->session->setFlash('error', 'Data Peraturan gagal dihapus.');
         }
+        return $this->redirect(['index']);
     }
 
     protected function findModel($id)
     {
-        if (($model = Peraturan::findOne($id)) !== null) {
+        if (($model = Peraturan::findOne(['id' => $id, 'tipe_dokumen' => DokumenJdih::TYPE_PERATURAN])) !== null) {
             return $model;
         } else {
             throw new NotFoundHttpException('The requested page does not exist.');
         }
     }
 
-    private function savePublicPdf(UploadedFile $file)
+    protected function savePublicPdf(UploadedFile $file)
     {
-        $directory = Yii::getAlias('@frontend/web/uploads/dokumen');
-        if (!is_dir($directory)) {
-            mkdir($directory, 0775, true);
-        }
-
-        $filename = FileHelper::sanitizeFilename($file->name);
-        $path = $directory . DIRECTORY_SEPARATOR . $filename;
-        if (!$file->saveAs($path)) {
-            throw new \RuntimeException('File PDF gagal disimpan.');
-        }
-
-        return $filename;
+        return DocumentStorage::store($file);
     }
 
     /*---------- BEGIN TEU -----------------*/
@@ -599,81 +606,108 @@ class PeraturanController extends Controller
 
     public function actionTambahLampiran($id)
     {
-        $model = new DataLampiran();
-        if ($model->load(Yii::$app->request->post())) {
-            $model->id_dokumen = $id;
-            $dokumen_lampiran = UploadedFile::getInstance($model, 'dokumen_lampiran');
-
-            if (!empty($dokumen_lampiran)) {
-                $model->dokumen_lampiran = FileHelper::sanitizeFilename($dokumen_lampiran->name);
-                $path = Yii::getAlias('@common') . '/dokumen/' . $model->dokumen_lampiran;
-                $dokumen_lampiran->saveAs($path);
+        $document = $this->findModel($id);
+        $model = new DataLampiran(['id_dokumen' => $document->id]);
+        if (Yii::$app->request->isPost) {
+            $this->loadAttachmentMetadata($model);
+            if ($this->saveAttachment($model, true)) {
+                Yii::$app->session->setFlash('success', 'Data Lampiran berhasil ditambah.');
+                return $this->redirect(['view', 'id' => $document->id]);
             }
-            $model->url_lampiran = Yii::getAlias('@imageurl') . '/common/dokumen/' . $model->dokumen_lampiran;
-
-            if ($model->save()) {
-
-                $log = new LogPustakawan();
-                $log->dokumen_id = $model->id;
-                $log->controller = 'Peraturan';
-                $log->aksi = 'Tambah Lampiran';
-                $log->keterangan = 'User ' . \Yii::$app->user->identity->username . ' melakukan tambah data lampiran pada ' . DateHelper::formatIndonesian(date('Y-m-d H:i:s'));
-                $log->save();
-                Yii::$app->session->setFlash('success', 'Data Lampiran berhasil ditambah');
-                return $this->redirect(['view', 'id' => $id]);
-            }
-        } else {
-            return $this->render('lampiran/create-lampiran', [
-                'model' => $model,
-            ]);
         }
+
+        return $this->render('lampiran/create-lampiran', ['model' => $model]);
     }
 
     public function actionUbahLampiran($id)
     {
-        $model = DataLampiran::find()->where(['id_dokumen' => $id])->one();
-        $old = $model->dokumen_lampiran;
-        if ($model->load(Yii::$app->request->post())) {
-
-            $dokumen_lampiran = UploadedFile::getInstance($model, 'dokumen_lampiran');
-
-            if (!empty($dokumen_lampiran)) {
-                $model->dokumen_lampiran = FileHelper::sanitizeFilename($dokumen_lampiran->name);
-                $path = Yii::getAlias('@common') . '/dokumen/' . $model->dokumen_lampiran;
-                $dokumen_lampiran->saveAs($path);
-                $model->url_lampiran = Yii::getAlias('@imageurl') . '/common/dokumen/' . $model->dokumen_lampiran;
-            } else {
-                $model->dokumen_lampiran = $old;
-            }
-            if ($model->save()) {
-                $log = new LogPustakawan();
-                $log->dokumen_id = $model->id_dokumen;
-                $log->controller = 'Peraturan';
-                $log->aksi = 'Ubah Lampiran';
-                $log->keterangan = 'User ' . \Yii::$app->user->identity->username . ' melakukan ubah data lampiran pada ' . DateHelper::formatIndonesian(date('Y-m-d H:i:s'));
-                $log->save();
-                Yii::$app->session->setFlash('warning', 'Data Lampiran berhasil diubah');
+        $model = $this->findAttachment($id);
+        if (Yii::$app->request->isPost) {
+            $this->loadAttachmentMetadata($model);
+            if ($this->saveAttachment($model, false)) {
+                Yii::$app->session->setFlash('success', 'Data Lampiran berhasil diubah.');
                 return $this->redirect(['view', 'id' => $model->id_dokumen]);
             }
-        } else {
-            return $this->render('lampiran/update-lampiran', [
-                'model' => $model,
-            ]);
         }
+
+        return $this->render('lampiran/update-lampiran', ['model' => $model]);
+    }
+
+    private function saveAttachment(DataLampiran $model, bool $requireUpload): bool
+    {
+        $oldFilename = $model->dokumen_lampiran;
+        $oldUrl = $model->url_lampiran;
+        $newFilename = null;
+        $transaction = Yii::$app->db->beginTransaction();
+
+        try {
+            $file = UploadedFile::getInstance($model, 'dokumen_lampiran');
+            if ($file !== null) {
+                $newFilename = $this->savePublicPdf($file);
+                $model->dokumen_lampiran = $newFilename;
+                $model->url_lampiran = null;
+                if (trim((string) $model->judul_lampiran) === '') {
+                    $model->judul_lampiran = $file->name;
+                }
+            } elseif ($requireUpload || empty($model->dokumen_lampiran)) {
+                $model->addError('dokumen_lampiran', 'Pilih file PDF untuk lampiran.');
+                throw new \DomainException('PDF wajib diunggah.');
+            }
+            if (!$model->save()) {
+                throw new \DomainException('Validasi lampiran gagal.');
+            }
+            $this->writeAudit($model->id_dokumen, $requireUpload ? 'Tambah Lampiran' : 'Ubah Lampiran');
+            $transaction->commit();
+            return true;
+        } catch (\InvalidArgumentException $e) {
+            $model->addError('dokumen_lampiran', $e->getMessage());
+        } catch (\DomainException $e) {
+            Yii::$app->session->setFlash('error', 'Lampiran belum disimpan. Periksa pesan validasi pada form.');
+        } catch (\Throwable $e) {
+            Yii::error($e, __METHOD__);
+            Yii::$app->session->setFlash('error', 'Lampiran gagal disimpan. Silakan coba kembali atau hubungi administrator.');
+        }
+
+        if ($transaction->isActive) {
+            $transaction->rollBack();
+        }
+        if ($newFilename !== null) {
+            DocumentStorage::deleteNew($newFilename);
+        }
+        $model->dokumen_lampiran = $oldFilename;
+        $model->url_lampiran = $oldUrl;
+        return false;
+    }
+
+    private function findAttachment($id): DataLampiran
+    {
+        $model = DataLampiran::findOne($id);
+        if ($model === null) {
+            throw new NotFoundHttpException('Data lampiran tidak ditemukan.');
+        }
+        $this->findModel($model->id_dokumen);
+        return $model;
     }
 
     public function actionHapusLampiran($id)
     {
-        $model = DataLampiran::findOne($id);
-        $model->delete();
-        $log = new LogPustakawan();
-        $log->dokumen_id = $model->id_dokumen;
-        $log->controller = 'Peraturan';
-        $log->aksi = 'Hapus Lampiran';
-        $log->keterangan = 'User ' . \Yii::$app->user->identity->username . ' melakukan hapus data lampiran peraturan pada ' . DateHelper::formatIndonesian(date('Y-m-d H:i:s'));
-        $log->save();
-        Yii::$app->session->setFlash('danger', 'Data Lampiran berhasil dihapus');
-        return $this->redirect(['view', 'id' => $model->id_dokumen]);
+        $model = $this->findAttachment($id);
+        $documentId = $model->id_dokumen;
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
+            if ($model->delete() === false) {
+                throw new \RuntimeException('Data lampiran gagal dihapus.');
+            }
+            $this->writeAudit($documentId, 'Hapus Lampiran');
+            $transaction->commit();
+            Yii::$app->session->setFlash('success', 'Data Lampiran berhasil dihapus.');
+        } catch (\Throwable $e) {
+            $transaction->rollBack();
+            Yii::error($e, __METHOD__);
+            Yii::$app->session->setFlash('error', 'Data Lampiran gagal dihapus.');
+        }
+        // Retain the physical file: legacy records may share the same filename.
+        return $this->redirect(['view', 'id' => $documentId]);
     }
     /*---------- END LAMPIRAN -----------------*/
 
@@ -1199,24 +1233,52 @@ class PeraturanController extends Controller
 
     /*---------- END STATUS -----------------*/
 
-    public function actionDownload($id)
+    public function actionDownload($id, $file = null, $attachment = null)
     {
-        return SafeDownload::sendFile('@common/dokumen', $id);
+        $document = $this->findModel($id);
+        if ($attachment !== null) {
+            $model = DataLampiran::findOne(['id' => $attachment, 'id_dokumen' => $document->id]);
+            if ($model === null || empty($model->dokumen_lampiran)) {
+                throw new NotFoundHttpException('Data lampiran tidak ditemukan.');
+            }
+            return SafeDownload::sendDocument($model->dokumen_lampiran);
+        }
+        if ($file === null) {
+            return $this->actionDownloadPeraturan($document->id);
+        }
+        $belongs = DataLampiran::find()
+            ->where(['id_dokumen' => $document->id, 'dokumen_lampiran' => $file])->exists()
+            || HasilUjiMateri::find()
+                ->where(['id_dokumen' => $document->id, 'hasil_uji_materi' => $file])->exists()
+            || DokumenTerkait::find()
+                ->where(['id_dokumen' => $document->id, 'document_terkait' => $file])->exists();
+        if (!$belongs) {
+            throw new NotFoundHttpException('File tidak terkait dengan dokumen ini.');
+        }
+        return SafeDownload::sendDocument($file);
     }
 
     public function actionDownloadPeraturan($id)
     {
-        $file = DataLampiran::find()->where(['id_dokumen' => $id])->one();
-        if (!$file) {
-            throw new NotFoundHttpException('Data lampiran tidak ditemukan.');
+        $document = $this->findModel($id);
+        $lampiran = DataLampiran::find()
+            ->where(['id_dokumen' => $document->id])
+            ->andWhere(['not', ['dokumen_lampiran' => null]])
+            ->andWhere(['<>', 'dokumen_lampiran', ''])
+            ->orderBy(['urutan' => SORT_ASC, 'id' => SORT_ASC])->one();
+        if ($lampiran === null) {
+            throw new NotFoundHttpException('Dokumen PDF tidak ditemukan.');
         }
-        return SafeDownload::sendFile('@common/dokumen', $file->dokumen_lampiran);
+        return SafeDownload::sendDocument($lampiran->dokumen_lampiran);
     }
-
 
     public function actionDownloadAbstrak($id)
     {
-        return SafeDownload::sendFile('@common/dokumen', $id);
+        $document = $this->findModel($id);
+        if (empty($document->abstrak)) {
+            throw new NotFoundHttpException('Dokumen abstrak tidak ditemukan.');
+        }
+        return SafeDownload::sendDocument($document->abstrak);
     }
 
     public function actionLoaddokumen($q = null, $id = null)
@@ -1417,25 +1479,23 @@ class PeraturanController extends Controller
         return $pdf->render();
     }
 
-    public function actionInactive($id = null)
+    public function actionInactive($id)
     {
-        if ($id != null) {
-            $model = $this->findModel($id);
+        $model = $this->findModel($id);
+        $transaction = Yii::$app->db->beginTransaction();
+        try {
             $model->is_publish = 0;
-            if ($model->save()) {
-                Yii::$app->session->setFlash('danger', 'Produk Hukum tidak diverifikasi');
-                return $this->redirect(['index']);
-            } else {
-                Yii::error('Failed to save model: ' . json_encode($model->getErrors()));
+            if (!$model->save(false, ['is_publish', 'updated_at', '_updated_by'])) {
+                throw new \RuntimeException('Status publikasi gagal disimpan.');
             }
-        } else {
-            $model = $this->findModel(\Yii::$app->user->identity->id);
-            $model->is_publish = 0;
-            if ($model->save()) {
-                Yii::$app->user->logout();
-                Yii::$app->session->setFlash('success', 'Account inactive');
-                return $this->goHome();
-            }
+            $this->writeAudit($model->id, 'Batalkan Publikasi');
+            $transaction->commit();
+            Yii::$app->session->setFlash('success', 'Publikasi Produk Hukum dibatalkan.');
+        } catch (\Throwable $e) {
+            $transaction->rollBack();
+            Yii::error($e, __METHOD__);
+            Yii::$app->session->setFlash('error', 'Publikasi Produk Hukum gagal dibatalkan.');
         }
+        return $this->redirect(['index']);
     }
 }

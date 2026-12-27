@@ -31,6 +31,49 @@ use yii\behaviors\BlameableBehavior;
 class DataLampiran extends \yii\db\ActiveRecord
 {
     /**
+     * Marker written to akses_lampiran when an attachment contains personal
+     * data and must only be served to authenticated administrators.
+     */
+    public const ACCESS_RESTRICTED = 'restricted';
+
+    /**
+     * Attachment privacy policy shared by every file-serving endpoint.
+     *
+     * Fail closed: anything that is not explicitly public is restricted. An
+     * attachment is public only when akses_lampiran and pembatasan_lampiran
+     * are both empty or the documented public marker. Restricted originals
+     * are never sent to anonymous visitors; authorized administrators keep
+     * access through the backend RBAC.
+     */
+    public function isPubliclyAccessible(): bool
+    {
+        foreach (['akses_lampiran', 'pembatasan_lampiran'] as $attribute) {
+            // A schema without the privacy columns (legacy or isolated
+            // fixture) cannot configure a restriction. When the column
+            // exists, any marker that is not explicitly public denies access.
+            if (!$this->hasAttribute($attribute)) {
+                continue;
+            }
+            if (!self::isPublicMarker($this->getAttribute($attribute))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * TRUE only when every configured marker is an explicitly public value.
+     * Kept for SQL scopes: restricted rows must be filtered before they are
+     * loaded, never after a file has been opened.
+     */
+    public static function isPublicMarker(?string $value): bool
+    {
+        $value = strtolower(trim((string) $value));
+        return $value === '' || in_array($value, ['public', 'terbuka'], true);
+    }
+
+    /**
      * {@inheritdoc}
      */
     public static function tableName()
@@ -89,8 +132,8 @@ class DataLampiran extends \yii\db\ActiveRecord
             ],
             'blameable' => [
                 'class' => BlameableBehavior::className(),
-                'createdByAttribute' => 'created_by',
-                'updatedByAttribute' => 'updated_by',
+                'createdByAttribute' => '_created_by',
+                'updatedByAttribute' => '_updated_by',
             ],
         ];
     }

@@ -1,0 +1,4 @@
+CREATE TABLE public.t_jenis_produk_hukum (id_jenis_produk_hukum bigint PRIMARY KEY,nama_jenis_produk_hukum text,singkatan_jenis_produk_hukum text);
+CREATE TABLE public.t_produk_hukum_lembaga (id_produk_hukum bigint PRIMARY KEY,id_jenis_produk_hukum bigint REFERENCES public.t_jenis_produk_hukum(id_jenis_produk_hukum),judul_produk_hukum text,nomor_lengkap_produk_hukum text,tahun_produk_hukum text,tgl_penetapan_tgl_dibuat date,tgl_diundangkan date,kota_ditetapkan_kota_dibuat text,status text,berkas text,time_update timestamp,is_valid integer);
+INSERT INTO public.t_jenis_produk_hukum VALUES (900001,'Jenis dokumen uji sintetis','UJI');
+INSERT INTO public.t_produk_hukum_lembaga VALUES (900001,900001,'DOKUMEN UJI SINTETIS - BUKAN PERATURAN RESMI','UJI-1','2026','2026-01-01',NULL,'Kota Uji','Berlaku','900001.pdf',now(),1);

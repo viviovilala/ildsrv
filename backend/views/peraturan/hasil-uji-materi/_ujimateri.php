@@ -23,7 +23,7 @@ use kartik\grid\GridView;
                 'label' => 'Hasil Uji Materi',
                 'format' => 'html',
                 'value' => function ($data) {
-                    return Html::a($data->hasil_uji_materi, ['download', 'id' => $data->hasil_uji_materi], ['target' => '_blank']);
+                    return Html::a(Html::encode($data->hasil_uji_materi), ['download', 'id' => $data->id_dokumen, 'file' => $data->hasil_uji_materi], ['target' => '_blank']);
                 }
             ],
             [

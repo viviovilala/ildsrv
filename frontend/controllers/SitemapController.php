@@ -27,18 +27,24 @@ class SitemapController extends Controller
         $urls = [];
 
         $urls[] = ['loc' => Yii::$app->urlManager->createAbsoluteUrl(['/']), 'changefreq' => 'daily', 'priority' => '1.0'];
-        $urls[] = ['loc' => Yii::$app->urlManager->createAbsoluteUrl(['/site/kontak']), 'changefreq' => 'monthly', 'priority' => '0.3'];
+        $urls[] = ['loc' => Yii::$app->urlManager->createAbsoluteUrl(['/kontak']), 'changefreq' => 'monthly', 'priority' => '0.3'];
         $urls[] = ['loc' => Yii::$app->urlManager->createAbsoluteUrl(['/site/sekilas-sejarah']), 'changefreq' => 'monthly', 'priority' => '0.3'];
         $urls[] = ['loc' => Yii::$app->urlManager->createAbsoluteUrl(['/site/visi']), 'changefreq' => 'monthly', 'priority' => '0.3'];
         $urls[] = ['loc' => Yii::$app->urlManager->createAbsoluteUrl(['/site/misi']), 'changefreq' => 'monthly', 'priority' => '0.3'];
         $urls[] = ['loc' => Yii::$app->urlManager->createAbsoluteUrl(['/site/sto']), 'changefreq' => 'monthly', 'priority' => '0.3'];
         $urls[] = ['loc' => Yii::$app->urlManager->createAbsoluteUrl(['/site/dasar-hukum']), 'changefreq' => 'monthly', 'priority' => '0.3'];
-        $urls[] = ['loc' => Yii::$app->urlManager->createAbsoluteUrl(['/dokumen/peraturan']), 'changefreq' => 'daily', 'priority' => '0.9'];
-        $urls[] = ['loc' => Yii::$app->urlManager->createAbsoluteUrl(['/dokumen/monografi']), 'changefreq' => 'daily', 'priority' => '0.9'];
-        $urls[] = ['loc' => Yii::$app->urlManager->createAbsoluteUrl(['/dokumen/artikel']), 'changefreq' => 'daily', 'priority' => '0.9'];
-        $urls[] = ['loc' => Yii::$app->urlManager->createAbsoluteUrl(['/dokumen/putusan']), 'changefreq' => 'daily', 'priority' => '0.9'];
+        $urls[] = ['loc' => Yii::$app->urlManager->createAbsoluteUrl(['/dokumen/index']), 'changefreq' => 'daily', 'priority' => '0.9'];
+        $urls[] = ['loc' => Yii::$app->urlManager->createAbsoluteUrl(['/tanya-ai']), 'changefreq' => 'monthly', 'priority' => '0.5'];
+        $urls[] = ['loc' => Yii::$app->urlManager->createAbsoluteUrl(['/dokumen-pembentukan-puu']), 'changefreq' => 'weekly', 'priority' => '0.6'];
 
-        $dokumen = Dokumen::find()->select(['id', 'updated_at'])->where(['sembunyikan_di_opac' => null])->orWhere(['sembunyikan_di_opac' => ''])->orderBy(['id' => SORT_DESC])->asArray()->all();
+        // Mirror the public catalogue's publish predicate (see
+        // DokumenController::findModel). Without `is_publish = 1` the sitemap
+        // enumerated ids/slugs for unpublished drafts even though the detail
+        // route still 404s them.
+        $dokumen = Dokumen::find()->select(['id', 'updated_at'])
+            ->where(['is_publish' => 1])
+            ->andWhere(['OR', ['sembunyikan_di_opac' => null], ['sembunyikan_di_opac' => '']])
+            ->orderBy(['id' => SORT_DESC])->asArray()->all();
         foreach ($dokumen as $doc) {
             $urls[] = [
                 'loc' => Yii::$app->urlManager->createAbsoluteUrl(['/dokumen/view', 'id' => $doc['id']]),

@@ -48,23 +48,50 @@ class DocumentCounter
 
     public static function fileBelongsToDocument(int $documentId, string $filename): bool
     {
+        if (DocumentStorage::filename($filename) !== $filename) {
+            return false;
+        }
         $doc = Dokumen::findOne($documentId);
         if ($doc === null) {
             return false;
         }
 
-        $filename = basename($filename);
-        if ($filename === '') {
-            return false;
-        }
-
-        if (!empty($doc->abstrak) && basename($doc->abstrak) === $filename) {
+        if (!empty($doc->abstrak) && DocumentStorage::filename($doc->abstrak) === $filename) {
             return true;
         }
 
-        return DataLampiran::find()
-            ->where(['id_dokumen' => $documentId, 'dokumen_lampiran' => $filename])
-            ->exists();
+        $references = DataLampiran::find()
+            ->select('dokumen_lampiran')
+            ->where(['id_dokumen' => $documentId])
+            ->column();
+        foreach ($references as $reference) {
+            if (DocumentStorage::filename((string) $reference) === $filename) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * True when the filename is a public attachment or the document abstract.
+     * Restricted attachments (personal data) fail closed, including when the
+     * caller knows the exact filename.
+     */
+    public static function fileIsPubliclyServable(int $documentId, string $filename): bool
+    {
+        $doc = Dokumen::findOne($documentId);
+        if ($doc === null) {
+            return false;
+        }
+        if (!empty($doc->abstrak) && DocumentStorage::filename($doc->abstrak) === $filename) {
+            return true;
+        }
+        foreach (DataLampiran::find()->where(['id_dokumen' => $documentId])->all() as $attachment) {
+            if (DocumentStorage::filename((string) $attachment->dokumen_lampiran) === $filename) {
+                return $attachment->isPubliclyAccessible();
+            }
+        }
+        return false;
     }
 
     public static function assertFileBelongsToDocument(int $documentId, string $filename): void

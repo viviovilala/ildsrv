@@ -25,20 +25,21 @@ class ResetPasswordFormTest extends \Codeception\Test\Unit
 
     public function testResetWrongToken()
     {
-        $this->tester->expectException('yii\base\InvalidParamException', function() {
-            new ResetPasswordForm('');
-        });
-
-        $this->tester->expectException('yii\base\InvalidParamException', function() {
-            new ResetPasswordForm('notexistingtoken_1391882543');
-        });
+        foreach (['', 'notexistingtoken_1391882543'] as $token) {
+            try {
+                new ResetPasswordForm($token);
+                $this->fail('Expected yii\base\InvalidParamException for token: ' . var_export($token, true));
+            } catch (\yii\base\InvalidParamException $e) {
+                $this->assertNotEmpty($e->getMessage());
+            }
+        }
     }
 
     public function testResetCorrectToken()
     {
         $user = $this->tester->grabFixture('user', 0);
         $form = new ResetPasswordForm($user['password_reset_token']);
-        expect_that($form->resetPassword());
+        $this->assertTrue($form->resetPassword());
     }
 
 }

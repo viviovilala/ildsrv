@@ -1,0 +1,35 @@
+﻿id,area,case,expected,status,evidence
+BB-01,Public pages,GET /,200 and homepage renders,PASS,blackbox-test.sh
+BB-02,Public pages,GET /dokumen,200 and catalog renders,PASS,blackbox-test.sh
+BB-03,Public pages,GET /kontak,200 and contact page renders,PASS,blackbox-test.sh
+BB-04,Public pages,GET /tanya-ai,200 and AI page renders,PASS,blackbox-test.sh
+BB-05,Public pages,GET /dokumen-pembentukan-puu,200 and PUU landing renders,PASS,blackbox-test.sh
+BB-06,Public pages,GET /berita/index,200 and news page renders,PASS,blackbox-test.sh
+BB-07,Metadata,GET / has exactly one link rel=canonical,count = 1,PASS,blackbox-test.sh
+BB-08,Metadata,GET / has exactly one meta name=description,count = 1,PASS,blackbox-test.sh
+BB-09,Metadata,GET /dokumen has exactly one canonical,count = 1,PASS,blackbox-test.sh
+BB-10,Metadata,GET /dokumen has exactly one description,count = 1,PASS,blackbox-test.sh
+BB-11,Metadata,GET /kontak has exactly one canonical,count = 1,PASS,blackbox-test.sh
+BB-12,Metadata,GET /kontak has exactly one description,count = 1,PASS,blackbox-test.sh
+BB-13,Metadata,GET /tanya-ai has exactly one canonical,count = 1,PASS,blackbox-test.sh
+BB-14,Metadata,GET /tanya-ai has exactly one description,count = 1,PASS,blackbox-test.sh
+BB-15,Legacy redirects,/dokumen/peraturan,301 to /dokumen/index,PASS,blackbox-test.sh
+BB-16,Legacy redirects,/dokumen/monografi,301 to /dokumen/index,PASS,blackbox-test.sh
+BB-17,Legacy redirects,/dokumen/artikel,301 to /dokumen/index,PASS,blackbox-test.sh
+BB-18,Legacy redirects,/dokumen/putusan,301 to /dokumen/index,PASS,blackbox-test.sh
+BB-19,Legacy redirects,/dokumen/uu,301 to /dokumen/index,PASS,blackbox-test.sh
+BB-20,Legacy redirects,/dokumen/buku,301 to /dokumen/index,PASS,blackbox-test.sh
+BB-21,Legacy redirects,/dokumen/majalah,301 to /dokumen/index,PASS,blackbox-test.sh
+BB-22,Legacy redirects,/dokumen/ma,301 to /dokumen/index,PASS,blackbox-test.sh
+BB-23,Legacy redirects,/dokumen/inggris,301 to /dokumen/index,PASS,blackbox-test.sh
+BB-24,Legacy redirects,/dokumen/berlaku,301 to /dokumen/index,PASS,blackbox-test.sh
+BB-25,Legacy redirects,/dokumen/tberlaku,301 to /dokumen/index,PASS,blackbox-test.sh
+BB-26,Legacy redirects,/dokumen/index2?id=5180,301 with id converted to bentuk_peraturan,PASS,live: 301 -> /dokumen/index?DokumenSearch[bentuk_peraturan]=5180
+BB-27,Retired proxy,/berita/index.php,404 and no remote fetch,PASS,blackbox-test.sh
+BB-28,Restricted docs,preview?id=5181,404 and no PDF bytes,PASS,blackbox-test.sh
+BB-29,Restricted docs,preview?id=5182,404 and no PDF bytes,PASS,blackbox-test.sh
+BB-30,Restricted docs,preview?id=5183,404 and no PDF bytes,PASS,blackbox-test.sh
+BB-31,Tanya AI,Ask a question end-to-end,grounded answer,PASS,live web form: chat answer grounded with [S1][S2][S3][S7] citations; search and summary also verified
+BB-32,Tanya AI,Unavailable state when backend is down,readable unavailable message,PASS,"Isolated simulation 2026-12-20: TanyaAiUnavailableCest in AI-less stack (5 tests, 17 assertions) + AI service probes (dead/hanging/malformed upstream); shared service untouched"
+BB-33,Tanya AI,Page renders the input form,form or textarea present,PASS,blackbox-test.sh
+BB-34,Restricted docs,preview?id=5180 (public control),200,PASS,blackbox-test.sh

@@ -11,10 +11,10 @@ $to = $totalCount > 0 ? min($dataProvider->pagination->offset + $dataProvider->p
 $jenisList = ['' => 'Semua Jenis', 'ARTIKEL' => 'Artikel', 'MAJALAH HUKUM' => 'Majalah Hukum', 'JURNAL HUKUM' => 'Jurnal Hukum', 'SKRIPSI' => 'Skripsi', 'TESIS' => 'Tesis'];
 $tahunList = []; for ($y = (int) date('Y'); $y >= 2000; $y--) { $tahunList[$y] = $y; }
 $statusList = ['' => 'Semua Status', 'Berlaku' => 'Berlaku', 'Tidak Berlaku' => 'Tidak Berlaku'];
-$currentJenis = Yii::$app->request->get('DokumenSearch')['jenis_peraturan'] ?? '';
-$currentTahun = Yii::$app->request->get('DokumenSearch')['tahun_terbit'] ?? '';
-$currentStatus = Yii::$app->request->get('DokumenSearch')['status'] ?? '';
-$currentKeyword = Yii::$app->request->get('DokumenSearch')['judul'] ?? '';
+$currentJenis = is_scalar($searchModel->jenis_peraturan) ? $searchModel->jenis_peraturan : '';
+$currentTahun = is_scalar($searchModel->tahun_terbit) ? $searchModel->tahun_terbit : '';
+$currentStatus = is_scalar($searchModel->status) ? $searchModel->status : '';
+$currentKeyword = is_scalar($searchModel->judul) ? $searchModel->judul : '';
 
 $this->registerCss('
 .peraturan-hero{background:#154212;border-radius:16px;padding:48px;color:#fff;max-width:1280px;margin:0 auto}

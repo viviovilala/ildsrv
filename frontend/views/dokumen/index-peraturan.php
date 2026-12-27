@@ -9,6 +9,8 @@ use yii\helpers\Html;
 use yii\helpers\Url;
 use yii\widgets\ListView;
 use frontend\models\DataLampiran;
+use frontend\models\DocumentType;
+use yii\helpers\ArrayHelper;
 
 $this->title = 'Produk Hukum - JDIH UPNVJT';
 
@@ -24,33 +26,47 @@ $to = $totalCount > 0
     )
     : 0;
 
-$jenisList = [
-    '' => 'Semua Jenis',
-    'UNDANG-UNDANG' => 'Undang-Undang',
-    'PERATURAN PEMERINTAH' => 'Peraturan Pemerintah',
-    'PERATURAN DAERAH' => 'Peraturan Daerah',
-    'PERATURAN REKTOR' => 'Peraturan Rektor',
-    'KEPUTUSAN REKTOR' => 'Keputusan Rektor',
-    'PERATURAN SENAT' => 'Peraturan Senat',
-];
+$jenisList = ['' => 'Semua Jenis'] + ArrayHelper::map(
+    DocumentType::find()->where(['parent_id' => \frontend\models\Dokumen::TYPE_PERATURAN])
+        ->orderBy(['name' => SORT_ASC])->all(),
+    'name',
+    'name'
+);
 
 $tahunList = [];
 
-for ($y = (int) date('Y'); $y >= 2000; $y--) {
-    $tahunList[$y] = $y;
+// Year options come from the publicly visible dataset (is_publish = 1), not
+// a hardcoded calendar range, so a filter can never yield an empty result.
+foreach ((new \yii\db\Query())
+    ->select(['tahun_terbit'])
+    ->from('document')
+    ->where(['is_publish' => 1])
+    ->andWhere(['not', ['tahun_terbit' => null]])
+    ->andWhere(['<>', 'tahun_terbit', ''])
+    ->groupBy('tahun_terbit')
+    ->orderBy(['tahun_terbit' => SORT_DESC])
+    ->column() as $y) {
+    $tahunList[(string) $y] = (string) $y;
 }
 
-$statusList = [
-    '' => 'Semua Status',
-    'Berlaku' => 'Berlaku',
-    'Tidak Berlaku' => 'Tidak Berlaku',
-    'Dicabut' => 'Dicabut',
-];
+$statusList = ['' => 'Semua Status'];
 
-$currentJenis = Yii::$app->request->get('DokumenSearch')['jenis_peraturan'] ?? '';
-$currentTahun = Yii::$app->request->get('DokumenSearch')['tahun_terbit'] ?? '';
-$currentStatus = Yii::$app->request->get('DokumenSearch')['status'] ?? '';
-$currentKeyword = Yii::$app->request->get('DokumenSearch')['judul'] ?? '';
+foreach ((new \yii\db\Query())
+    ->select(['status'])
+    ->from('document')
+    ->where(['is_publish' => 1])
+    ->andWhere(['not', ['status' => null]])
+    ->andWhere(['<>', 'status', ''])
+    ->groupBy('status')
+    ->orderBy(['status' => SORT_ASC])
+    ->column() as $s) {
+    $statusList[(string) $s] = (string) $s;
+}
+
+$currentJenis = is_scalar($searchModel->jenis_peraturan) ? $searchModel->jenis_peraturan : '';
+$currentTahun = is_scalar($searchModel->tahun_terbit) ? $searchModel->tahun_terbit : '';
+$currentStatus = is_scalar($searchModel->status) ? $searchModel->status : '';
+$currentKeyword = is_scalar($searchModel->judul) ? $searchModel->judul : '';
 
 /*
  * Background hero.
@@ -754,9 +770,9 @@ $this->registerCss('
 
         &nbsp;&gt;&nbsp;
 
-        <span class="current">
+        <a href="<?= Url::to(['/dokumen/index']) ?>">
             Produk Hukum
-        </span>
+        </a>
 
     </div>
 
@@ -778,9 +794,10 @@ $this->registerCss('
      ========================================================= -->
 
 <section class="peraturan-search">
+    <?= Html::errorSummary($searchModel) ?>
 
     <form
-        action="<?= Url::to(['/dokumen/peraturan']) ?>"
+        action="<?= Url::to(['/dokumen/index']) ?>"
         method="get"
     >
 
@@ -813,31 +830,10 @@ $this->registerCss('
 
 
 <!-- =========================================================
-     TABS
+     TABS (removed: the static Peraturan/Yurisprudensi/Monografi/
+     Koleksi Digital row duplicated catalogue navigation. The single
+     canonical catalogue at /dokumen filters by real SIRIDUM metadata.)
      ========================================================= -->
-
-<nav class="peraturan-tabs">
-
-    <a
-        href="<?= Url::to(['/dokumen/peraturan']) ?>"
-        class="active"
-    >
-        Peraturan
-    </a>
-
-    <a href="<?= Url::to(['/dokumen/putusan']) ?>">
-        Yurisprudensi
-    </a>
-
-    <a href="<?= Url::to(['/dokumen/monografi']) ?>">
-        Monografi
-    </a>
-
-    <a href="<?= Url::to(['/dokumen/artikel']) ?>">
-        Koleksi Digital
-    </a>
-
-</nav>
 
 
 <!-- =========================================================

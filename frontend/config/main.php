@@ -40,7 +40,13 @@ return [
 
         'view' => [
             'class' => 'daxslab\taggedview\View',
-            
+            // The public layout (frontend/views/layouts/main.php) is the single
+            // source of truth for canonical/description/OG/Twitter tags.
+            // taggedview would otherwise append a second canonical (from
+            // request->absoluteUrl) plus its own OG/Twitter/meta tags.
+            'registerStandardTags' => false,
+            'registerOpenGraphTags' => false,
+            'registerTwitterCardTags' => false,
         ],
         'request' => [
             'csrfParam' => '_csrf-frontend',
@@ -79,12 +85,15 @@ return [
                 [
                     'dokumen-pembentukan-puu' => 'dokumen/legislation-formation',
                     'dokumen-pembentukan-puu/<slug:[\w-]+>' => 'dokumen/legislation-formation',
+                    'tanya-ai' => 'ai/index',
                     '/' => 'site/index',
                     'kontak' => 'site/kontak',
                     'statistik' => 'statistik/index',
                     'survey-kepuasan' => 'site/survey',
                     'ikm' => 'site/survey',
                     'sitemap.xml' => 'sitemap/index',
+                    'feed/document.json' => 'feed/index',
+                    'feed/dokumen.json' => 'feed/index',
                     '/rancangan' => 'rancangan/index',
                 ]
             ),

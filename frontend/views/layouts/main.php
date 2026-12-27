@@ -2,28 +2,46 @@
 
 use yii\helpers\Html;
 use frontend\assets\AppAsset;
+use frontend\assets\YupiAsset;
 use common\widgets\Alert;
 use yii\helpers\Url;
 
 AppAsset::register($this);
+YupiAsset::register($this);
 
 $siteName = 'JDIH UPNVJT';
 
 /*
  * =========================================================
- * URL & BRAND
+ * CANONICAL & STANDARD META
  * =========================================================
+ *
+ * This layout is the single source of truth for
+ * <link rel="canonical"> and the default description.
+ * daxslab\taggedview would otherwise append a second
+ * canonical (from request->absoluteUrl) plus its own
+ * OG/Twitter tags, so its automatic tags are disabled here.
  */
 
-$canonicalUrl = Url::canonical();
+if (property_exists($this, 'registerStandardTags')) {
+    $this->registerStandardTags = false;
+}
+if (property_exists($this, 'registerOpenGraphTags')) {
+    $this->registerOpenGraphTags = false;
+}
+if (property_exists($this, 'registerTwitterCardTags')) {
+    $this->registerTwitterCardTags = false;
+}
+
+$canonicalUrl = $this->params['canonical'] ?? Url::canonical();
 
 $brandLogo = Url::to(
     '@web/images/upnvjt-logo-yellow.png'
 );
 
-$splashBackground = Url::to(
-    '@web/images/hero-bg.png'
-);
+// YUPI mascot (local, user-provided artwork) for the splash and the AI button.
+$yupiUrl = Url::to('@web/frontend/assets/img/yupi/yupi-mascot-151.webp');
+$yupiAvatarUrl = Url::to('@web/frontend/assets/img/yupi/yupi-avatar-128.webp');
 
 
 /*
@@ -32,21 +50,21 @@ $splashBackground = Url::to(
  * =========================================================
  */
 
-if (empty($this->params['description'])) {
+$hasDescription = false;
+foreach ($this->metaTags as $tag) {
+    if (isset($tag['name']) && strcasecmp($tag['name'], 'description') === 0) {
+        $hasDescription = true;
+        break;
+    }
+}
 
+if (!$hasDescription) {
     $this->registerMetaTag([
         'name' => 'description',
-        'content' =>
-            'Jaringan Dokumentasi dan Informasi Hukum UPN Veteran Jawa Timur. Portal informasi hukum, peraturan, monografi, putusan, artikel, dan berita hukum.'
-    ]);
-
-} else {
-
-    $this->registerMetaTag([
-        'name' => 'description',
-        'content' => $this->params['description']
-    ]);
-
+        'content' => !empty($this->params['description'])
+            ? $this->params['description']
+            : 'Jaringan Dokumentasi dan Informasi Hukum UPN Veteran Jawa Timur. Portal informasi hukum, peraturan, monografi, putusan, artikel, dan berita hukum.',
+    ], 'description');
 }
 
 ?>
@@ -123,31 +141,8 @@ if (empty($this->params['description'])) {
          GOOGLE FONT
     ====================================================== -->
 
-    <link
-        rel="preconnect"
-        href="https://fonts.googleapis.com"
-    >
+    <?php /* Inter is self-hosted via AppAsset (css/fonts-inter.css); no Google Fonts request. */ ?>
 
-    <link
-        rel="preconnect"
-        href="https://fonts.gstatic.com"
-        crossorigin
-    >
-
-    <link
-        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
-        rel="stylesheet"
-    >
-
-
-    <!-- =====================================================
-         FOOTER CSS
-    ====================================================== -->
-
-    <link
-        rel="stylesheet"
-        href="<?= Url::to('@web/css/footer.css') ?>?v=20260827"
-    >
 
 </head>
 
@@ -227,7 +222,7 @@ if (empty($this->params['description'])) {
 
             <?= Html::a(
                 'Produk Hukum',
-                ['/dokumen/peraturan'],
+                ['/dokumen/index'],
                 [
                     'class' =>
                         Yii::$app->controller->id === 'dokumen'
@@ -264,21 +259,6 @@ if (empty($this->params['description'])) {
                 ]
             ) ?>
 
-
-            <?= Html::a(
-                'Tentang',
-                ['/site/about'],
-                [
-                    'class' =>
-                        (
-                            Yii::$app->controller->id === 'site'
-                            &&
-                            Yii::$app->controller->action->id === 'about'
-                        )
-                            ? 'active'
-                            : ''
-                ]
-            ) ?>
 
         </nav>
 
@@ -320,6 +300,8 @@ if (empty($this->params['description'])) {
                     'jdih-login-link'
             ]
         ) ?>
+
+        <button type="button" class="mobile-nav-toggle" aria-label="Buka menu navigasi" aria-controls="mobile-nav" aria-expanded="false"><i class="bi bi-list" aria-hidden="true"></i></button>
 
     </div>
 
@@ -456,7 +438,7 @@ if (empty($this->params['description'])) {
      FOOTER
 ========================================================= -->
 
-<?= $this->render('footer.php') ?>
+<?= $this->render('footer.php', ['yupiAvatarUrl' => $yupiAvatarUrl]) ?>
 
 
 <!-- =========================================================
@@ -750,75 +732,10 @@ if (empty($this->params['description'])) {
 
 
 <!-- =========================================================
-     SPLASH SCREEN
+     SPLASH + BOOT PRELOADER (single overlay)
 ========================================================= -->
 
-<div
-    id="jdih-splash"
-    class="jdih-splash"
-    role="status"
-    aria-live="polite"
-    style="
-        background-image:
-        linear-gradient(
-            rgba(0, 63, 10, 0.86),
-            rgba(0, 63, 10, 0.78)
-        ),
-        url('<?= Html::encode($splashBackground) ?>');
-    "
->
-
-
-    <div class="jdih-splash__panel">
-
-        <?= Html::img(
-            $brandLogo,
-            [
-                'class' =>
-                    'jdih-splash__logo',
-
-                'alt' =>
-                    'Logo UPN Veteran Jawa Timur',
-            ]
-        ) ?>
-
-
-        <p class="jdih-splash__subtitle">
-            JDIH UPNVJT
-        </p>
-
-
-        <h2 class="jdih-splash__title">
-            Portal Informasi Hukum
-        </h2>
-
-
-        <span
-            class="jdih-splash__loader"
-            aria-hidden="true"
-        ></span>
-
-    </div>
-
-</div>
-
-
-<!-- =========================================================
-     BACK TO TOP
-========================================================= -->
-
-<a
-    href="#"
-    class="back-to-top"
-    aria-label="Kembali ke atas"
->
-
-    <i
-        class="bi bi-chevron-up"
-        aria-hidden="true"
-    ></i>
-
-</a>
+<?= $this->render('_splash', ['mascotUrl' => $yupiUrl, 'brandLogo' => $brandLogo]) ?>
 
 
 <!-- =========================================================
@@ -826,97 +743,6 @@ if (empty($this->params['description'])) {
 ========================================================= -->
 
 <?php $this->endBody() ?>
-
-
-<!-- =========================================================
-     SPLASH SCRIPT
-========================================================= -->
-
-<script>
-
-(function () {
-
-    var splash =
-        document.getElementById('jdih-splash');
-
-    if (!splash) {
-        return;
-    }
-
-
-    var splashKey =
-        'jdih-upnvjt-splash-shown';
-
-
-    /*
-     * Jangan tampilkan splash berulang
-     * dalam satu session.
-     */
-
-    try {
-
-        if (
-            window.sessionStorage &&
-            window.sessionStorage.getItem(splashKey)
-        ) {
-
-            splash.classList.add('is-hidden');
-
-            return;
-
-        }
-
-    } catch (error) {
-
-        /*
-         * Jika sessionStorage diblokir browser,
-         * splash tetap berjalan normal.
-         */
-
-    }
-
-
-    window.addEventListener(
-        'load',
-        function () {
-
-            window.setTimeout(
-                function () {
-
-                    splash.classList.add(
-                        'is-hidden'
-                    );
-
-
-                    try {
-
-                        if (window.sessionStorage) {
-
-                            window.sessionStorage.setItem(
-                                splashKey,
-                                '1'
-                            );
-
-                        }
-
-                    } catch (error) {
-
-                        /*
-                         * Tidak perlu melakukan apa-apa.
-                         */
-
-                    }
-
-                },
-                520
-            );
-
-        }
-    );
-
-}());
-
-</script>
 
 
 </body>

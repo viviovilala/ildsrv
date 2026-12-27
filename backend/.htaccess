@@ -39,6 +39,8 @@
 # Settings to hide index.php and ensure pretty urls
 RewriteEngine on
 
+RewriteRule ^web/uploads/.*\.(pdf|docx?|xlsx?|pptx?|odt|rtf|txt|zip)$ - [F,L,NC]
+
 # if a directory or a file exists, use it directly
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d

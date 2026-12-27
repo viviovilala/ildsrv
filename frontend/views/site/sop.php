@@ -6,87 +6,48 @@ use common\components\LazyImage;
 use backend\models\FrontendConfig;
 
 $sop = FrontendConfig::findOne(21);
+$sopFile = $sop ? trim((string) $sop->isi_konfig) : '';
+$hasValidImage = false;
+if ($sopFile !== '') {
+    $candidate = Yii::getAlias('@common/dokumen/' . basename($sopFile));
+    $hasValidImage = is_file($candidate);
+}
 
 $this->title = 'Standar Operasional Prosedur (SOP)';
 ?>
 
-<style>
-    .page-header-bg {
-        background-color: #1a2752;
-        padding: 4rem 0 3rem;
-        margin-bottom: -3rem;
-    }
-    .page-title {
-        color: #ffffff;
-        font-weight: 700;
-        font-size: 2.2rem;
-        letter-spacing: -0.5px;
-    }
-    .main-content-card {
-        background: #ffffff;
-        border-radius: 1rem;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.05);
-        padding: 3rem;
-        margin-bottom: 4rem;
-        position: relative;
-        z-index: 10;
-        border: 1px solid rgba(0,0,0,0.03);
-    }
-    .breadcrumb-custom .breadcrumb {
-        background: transparent;
-        padding: 0;
-        margin-bottom: 1rem;
-        display: flex;
-        align-items: center;
-        list-style: none;
-    }
-    .breadcrumb-custom .breadcrumb-item {
-        display: flex;
-        align-items: center;
-    }
-    .breadcrumb-custom .breadcrumb-item a {
-        color: rgba(255,255,255,0.7);
-        text-decoration: none;
-        transition: color 0.2s ease;
-    }
-    .breadcrumb-custom .breadcrumb-item a:hover {
-        color: #ffffff;
-    }
-    .breadcrumb-custom .breadcrumb-item.active {
-        color: rgba(255,255,255,0.9);
-    }
-    .breadcrumb-custom .breadcrumb-item + .breadcrumb-item::before {
-        content: "›";
-        color: rgba(255,255,255,0.5);
-        padding: 0 0.5rem;
-        font-size: 1.2rem;
-        line-height: 1;
-    }
-    
-    .content-wrapper {
-        text-align: center;
-    }
-</style>
-
-<div class="site-about" style="background-color: #f8fafc; min-height: 100vh; padding-top: 80px;">
-    <div class="page-header-bg">
+<div class="site-about jdih-info-subpage">
+    <header class="contact-banner">
         <div class="container">
-            <nav aria-label="breadcrumb" class="breadcrumb-custom">
-                <ol class="breadcrumb">
-                    <li class="breadcrumb-item"><a href="<?= Url::to(['/']) ?>"><i class="bi bi-house-door me-1"></i> Beranda</a></li>
-                    <li class="breadcrumb-item"><a href="#">Tentang Kami</a></li>
-                    <li class="breadcrumb-item active" aria-current="page"><?= Html::encode($this->title) ?></li>
-                </ol>
-            </nav>
-            <h1 class="page-title"><?= Html::encode($this->title) ?></h1>
+            <p class="jdih-subpage-crumb">
+                <a href="<?= Url::to(['/']) ?>">Beranda</a>
+                <span aria-hidden="true">›</span>
+                <a href="<?= Url::to(['/site/kontak']) ?>">Informasi</a>
+                <span aria-hidden="true">›</span>
+                <span>SOP</span>
+            </p>
+            <span class="jdih-eyebrow">Panduan Layanan</span>
+            <h1><?= Html::encode($this->title) ?></h1>
+            <p>Prosedur standar pengelolaan, verifikasi, publikasi, dan penelusuran dokumen hukum di JDIH UPN "Veteran" Jawa Timur.</p>
         </div>
-    </div>
+    </header>
 
-    <div class="container">
-        <div class="main-content-card">
-            <div class="content-wrapper">
-                <?= LazyImage::img('@web/common/dokumen/' . $sop->isi_konfig, ['class' => 'img-fluid rounded', 'alt' => 'SOP']); ?>
-            </div>
-        </div>
+    <div class="container py-5">
+        <article class="contact-panel jdih-rich-content">
+            <?php if ($hasValidImage): ?>
+                <div class="text-center">
+                    <?= LazyImage::img('@web/common/dokumen/' . basename($sopFile), ['class' => 'img-fluid rounded', 'alt' => 'Bagan SOP JDIH UPN Veteran Jawa Timur']) ?>
+                </div>
+            <?php else: ?>
+                <h2>Alur Layanan &amp; Pengelolaan Dokumen Hukum</h2>
+                <ol>
+                    <li><strong>Pengumpulan Naskah Resmi:</strong> Unit pengusul menyerahkan salinan peraturan/keputusan yang telah ditetapkan kepada pengelola JDIH.</li>
+                    <li><strong>Pengolahan &amp; Abstraksi Metadata:</strong> Tim pengelola menyusun metadata standar JDIHN (jenis, nomor, tahun, subjek, status keberlakuan) serta digitalisasi PDF/OCR.</li>
+                    <li><strong>Verifikasi &amp; Validasi Hukum:</strong> Koordinator hukum memeriksa kesesuaian naskah, klasifikasi, serta pembatasan lampiran data pribadi sebelum publikasi.</li>
+                    <li><strong>Publikasi &amp; Sinkronisasi:</strong> Dokumen dipublikasikan pada katalog JDIH UPNVJT, diindeks ke asisten riset AI, dan disinkronkan melalui endpoint integrasi JDIHN.</li>
+                    <li><strong>Pelayanan Informasi Publik:</strong> Pengguna dapat menelusuri, membaca pratinjau, meringkas dengan asisten AI, serta mengunduh dokumen publik secara langsung melalui <?= Html::a('Katalog Produk Hukum', ['/dokumen/index']) ?>.</li>
+                </ol>
+            <?php endif; ?>
+        </article>
     </div>
 </div>

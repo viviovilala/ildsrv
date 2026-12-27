@@ -73,6 +73,32 @@
             "block-insecure": false
         }
     },
+    "scripts": {
+        "lint": [
+            "@php -l frontend/controllers/AiController.php",
+            "@php -l frontend/controllers/SiteController.php",
+            "@php -l frontend/views/layouts/footer.php",
+            "@php -l console/migrations/m261207_014000_ai_rate_limit_unique_key.php"
+        ],
+        "test": [
+            "./vendor/bin/codecept run"
+        ],
+        "test-unit": [
+            "@php -l frontend/controllers/AiController.php",
+            "./vendor/bin/codecept run -c common unit",
+            "./vendor/bin/codecept run -c frontend unit",
+            "./vendor/bin/codecept run -c backend unit"
+        ],
+        "test-backend": [
+            "./vendor/bin/codecept run -c backend unit",
+            "./vendor/bin/codecept run -c backend functional"
+        ],
+        "test-frontend": [
+            "./vendor/bin/codecept run -c frontend unit",
+            "./vendor/bin/codecept run -c frontend functional"
+        ],
+        "migrate": "@php yii migrate --interactive=0"
+    },
     "repositories": [
         {
             "type": "composer",

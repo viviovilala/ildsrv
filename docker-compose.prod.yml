@@ -1,0 +1,92 @@
+name: ildis-prod
+
+services:
+  ai-service:
+    build: ./ai-service
+    container_name: ildis-prod-ai-service
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_DATABASE: ${DB_DATABASE:-siridum}
+      DB_DATABASE_PORT: 5432
+      DB_USER: ${DB_USER:-ildis}
+      DB_PASSWORD: ${DB_PASSWORD:-ildis2024}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:8b}
+      OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-embeddinggemma:latest}
+      OLLAMA_EMBED_DIM: ${OLLAMA_EMBED_DIM:-768}
+      JDIH_RAG_ENABLED: ${JDIH_RAG_ENABLED:-true}
+      JDIH_HYBRID_SEARCH_ENABLED: ${JDIH_HYBRID_SEARCH_ENABLED:-true}
+      JDIH_INDEX_ON_START: ${JDIH_INDEX_ON_START:-1}
+      JDIH_AI_ADMIN_TOKEN: ${JDIH_AI_ADMIN_TOKEN:-}
+    volumes:
+      - siridum-pdf:/var/lib/jdih-siridum:ro
+      - backend-uploads:/var/www/backend/web/uploads:ro
+      # Bind-mounted like the app does, so the AI service sees the same PDFs
+      # the web server serves (a separate named volume is always empty).
+      - ./frontend/web/uploads/dokumen:/var/www/frontend/web/uploads/dokumen:ro
+      - abstract-files:/var/www/common/dokumen:ro
+    ports:
+      - "127.0.0.1:${AI_PORT:-8011}:8010"
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8010/health',timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  siridum-sync:
+    profiles: ["siridum"]
+    build: ./bridge
+    container_name: ildis-prod-siridum-sync
+    restart: "no"
+    depends_on:
+      app:
+        condition: service_healthy
+    environment:
+      SIRIDUM_HOST: ${SIRIDUM_HOST:-}
+      SIRIDUM_PORT: ${SIRIDUM_PORT:-5432}
+      SIRIDUM_DATABASE: ${SIRIDUM_DATABASE:-siridum}
+      SIRIDUM_USER: ${SIRIDUM_USER:-jdih_reader}
+      SIRIDUM_PASSWORD: ${SIRIDUM_PASSWORD:-}
+      SIRIDUM_SSLMODE: ${SIRIDUM_SSLMODE:-verify-full}
+      DB_DATABASE: ${DB_DATABASE:-siridum}
+      DB_USER: ${DB_USER:-ildis}
+      DB_PASSWORD: ${DB_PASSWORD:-ildis2024}
+    volumes:
+      - ${SIRIDUM_APPROVED_PDF_DIR:-./siridum-approved-pdf}:/approved-input:ro
+      - siridum-pdf:/private-pdf
+
+  postgres:
+    container_name: ildis-prod-postgres
+    ports: []
+
+  app:
+    container_name: ildis-prod-app
+    ports:
+      - "127.0.0.1:${JDIH_PORT:-8090}:80"
+    environment:
+      JDIH_AI_URL: http://ai-service:8010
+      JDIH_AI_ENABLED: ${JDIH_AI_ENABLED:-true}
+      JDIH_AI_TIMEOUT: ${JDIH_AI_TIMEOUT:-120}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:8b}
+      OLLAMA_EMBED_MODEL: ${OLLAMA_EMBED_MODEL:-embeddinggemma:latest}
+      OLLAMA_EMBED_DIM: ${OLLAMA_EMBED_DIM:-768}
+    volumes:
+      - siridum-pdf:/var/lib/jdih-siridum:ro
+      - abstract-files:/var/www/common/dokumen
+      # Bind-mounted so asset/view changes take effect without a rebuild.
+      - ./frontend/assets/AppAsset.php:/var/www/frontend/assets/AppAsset.php
+      - ./frontend/assets/ChartJsAsset.php:/var/www/frontend/assets/ChartJsAsset.php
+      - ./frontend/views/statistik/index.php:/var/www/frontend/views/statistik/index.php
+      - ./frontend/views/site/survey.php:/var/www/frontend/views/site/survey.php
+
+volumes:
+  siridum-pdf:
+  abstract-files:
+  frontend-uploads:
+  backend-uploads:

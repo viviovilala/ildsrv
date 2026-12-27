@@ -1,9 +1,21 @@
 <?php
-echo readfile("http://202.6.231.189:8123/");   //needs "Allow_url_include" enabled
-//OR
-echo include("http://202.6.231.189:8123/");    //needs "Allow_url_include" enabled
-//OR
-echo file_get_contents("http://202.6.231.189:8123/");
-//OR
-echo stream_get_contents(fopen('http://202.6.231.189:8123/', "rb")); //you may use "r" instead of "rb"  //needs "Allow_url_fopen" enabled
-?>
+
+/**
+ * Retired legacy proxy.
+ *
+ * This file used to include/read a remote host by URL, which turned the
+ * deployment into an open proxy and allowed remote code to run in this
+ * context. Public news is served by the Yii application instead:
+ *
+ *   /berita        -> frontend\controllers\BeritaController::actionIndex()
+ *   /berita/view   -> frontend\controllers\BeritaController::actionView()
+ *
+ * The file is kept as a harmless 404 (no framework bootstrap needed, so it is
+ * safe even if a web server executes it directly) and reveals nothing about
+ * the former remote endpoint.
+ */
+
+http_response_code(404);
+header('Content-Type: text/plain; charset=UTF-8');
+echo "Halaman tidak ditemukan.\n";
+exit;

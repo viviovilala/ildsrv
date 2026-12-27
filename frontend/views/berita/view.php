@@ -2,6 +2,7 @@
 
 use common\components\LazyImage;
 use yii\helpers\Html;
+use yii\helpers\HtmlPurifier;
 use yii\helpers\Url;
 
 /* @var $this yii\web\View */
@@ -16,7 +17,15 @@ $this->title = $model->judul;
  * =========================================================
  */
 
-$currentUrl = Url::current([], true);
+$currentUrl = '';
+if (Yii::$app->has('request') && Yii::$app->request !== null) {
+    try {
+        $currentUrl = (string) Url::current([], true);
+    } catch (\Throwable $e) {
+        Yii::warning('Canonical URL resolution failed: ' . $e->getMessage());
+        $currentUrl = '';
+    }
+}
 
 $desc = !empty($model->isi)
     ? trim(strip_tags($model->isi))
@@ -27,42 +36,44 @@ $desc = mb_strimwidth($desc, 0, 160, '...');
 $this->registerMetaTag([
     'name' => 'description',
     'content' => $desc,
-]);
+], 'description');
 
 $this->registerMetaTag([
     'property' => 'og:title',
     'content' => $this->title,
-]);
+], 'og:title');
 
 $this->registerMetaTag([
     'property' => 'og:description',
     'content' => $desc,
-]);
+], 'og:description');
 
 $this->registerMetaTag([
     'property' => 'og:type',
     'content' => 'article',
-]);
+], 'og:type');
 
-$this->registerMetaTag([
-    'property' => 'og:url',
-    'content' => $currentUrl,
-]);
+if ($currentUrl !== '') {
+    $this->registerMetaTag([
+        'property' => 'og:url',
+        'content' => $currentUrl,
+    ], 'og:url');
+}
 
 $this->registerMetaTag([
     'name' => 'twitter:card',
     'content' => 'summary_large_image',
-]);
+], 'twitter:card');
 
 $this->registerMetaTag([
     'name' => 'twitter:title',
     'content' => $this->title,
-]);
+], 'twitter:title');
 
 $this->registerMetaTag([
     'name' => 'twitter:description',
     'content' => $desc,
-]);
+], 'twitter:description');
 
 
 /*
@@ -167,7 +178,7 @@ $this->params['breadcrumbs'][] = Html::encode($this->title);
                  ARTIKEL
             ============================================== -->
 
-            <main class="berita-view__main">
+            <div class="berita-view__main">
 
                 <article class="berita-article">
 
@@ -234,7 +245,7 @@ $this->params['breadcrumbs'][] = Html::encode($this->title);
 
                         <div class="berita-article__content">
 
-                            <?= $model->isi ?>
+                            <?= HtmlPurifier::process((string) $model->isi) ?>
 
                         </div>
 
@@ -257,7 +268,7 @@ $this->params['breadcrumbs'][] = Html::encode($this->title);
 
                 </article>
 
-            </main>
+            </div>
 
 
             <!-- =============================================

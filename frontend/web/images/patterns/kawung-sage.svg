@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80">
+  <!--
+    Kawung ornament for light (ivory/white) sections. Same cell geometry as
+    kawung-gold.svg but stroked in muted sage so it reads as a faint watermark
+    on warm backgrounds. Tint via CSS color / opacity.
+  -->
+  <g fill="none" stroke="#286143" stroke-width="1">
+    <ellipse cx="40" cy="20" rx="11" ry="19"/>
+    <ellipse cx="40" cy="60" rx="11" ry="19"/>
+    <ellipse cx="20" cy="40" rx="19" ry="11"/>
+    <ellipse cx="60" cy="40" rx="19" ry="11"/>
+  </g>
+</svg>

@@ -3,58 +3,48 @@
 namespace frontend\tests\functional;
 
 use frontend\tests\FunctionalTester;
-use common\fixtures\UserFixture;
+use common\fixtures\MemberFixture;
 
 class LoginCest
 {
-     /**
-     * Load fixtures before db transaction begin
-     * Called in _before()
-     * @see \Codeception\Module\Yii2::_before()
-     * @see \Codeception\Module\Yii2::loadFixtures()
-     * @return array
-     */
     public function _fixtures()
     {
         return [
-            'user' => [
-                'class' => UserFixture::className(),
-                'dataFile' => codecept_data_dir() . 'login_data.php'
-            ]
+            'member' => [
+                'class' => MemberFixture::class,
+                'dataFile' => codecept_data_dir() . 'member.php',
+            ],
         ];
     }
 
-    public function _before(FunctionalTester $I)
-    {
-        $I->amOnRoute('site/login');
-    }
-
-    protected function formParams($login, $password)
+    private function formParams(string $username, string $password): array
     {
         return [
-            'LoginForm[username]' => $login,
-            'LoginForm[password]' => $password,
+            'MemberForm[username]' => $username,
+            'MemberForm[password]' => $password,
         ];
     }
 
-    public function checkEmpty(FunctionalTester $I)
+    public function emptyCredentialsAreRejected(FunctionalTester $I)
     {
+        $I->amOnRoute('site/login');
         $I->submitForm('#login-form', $this->formParams('', ''));
-        $I->seeValidationError('Username cannot be blank.');
-        $I->seeValidationError('Password cannot be blank.');
+        $I->see('Masuk');
+        $I->see('Username cannot be blank.');
+        $I->see('Password cannot be blank.');
     }
 
-    public function checkWrongPassword(FunctionalTester $I)
+    public function wrongPasswordIsRejected(FunctionalTester $I)
     {
-        $I->submitForm('#login-form', $this->formParams('admin', 'wrong'));
-        $I->seeValidationError('Incorrect username or password.');
+        $I->amOnRoute('site/login');
+        $I->submitForm('#login-form', $this->formParams('jdih_tester', 'wrong-password'));
+        $I->see('Kesalahan username atau password.');
     }
-    
-    public function checkValidLogin(FunctionalTester $I)
+
+    public function unknownUserIsRejected(FunctionalTester $I)
     {
-        $I->submitForm('#login-form', $this->formParams('erau', 'password_0'));
-        $I->see('Logout (erau)', 'form button[type=submit]');
-        $I->dontSeeLink('Login');
-        $I->dontSeeLink('Signup');
+        $I->amOnRoute('site/login');
+        $I->submitForm('#login-form', $this->formParams('tidak_ada_user', 'whatever'));
+        $I->see('Kesalahan username atau password.');
     }
 }

@@ -190,10 +190,10 @@ class DokumenJdih extends \yii\db\ActiveRecord
             ],
 
             [
-                'class' => BlameableBehavior::className(),
-                'createdByAttribute' => 'created_by',
-                'updatedByAttribute' => '_updated_by',
-            ],
+    'class' => BlameableBehavior::className(),
+    'createdByAttribute' => '_created_by',
+    'updatedByAttribute' => '_updated_by',
+],
             'timestamp' => [
                 'class' => TimestampBehavior::className(),
                 'attributes' => [

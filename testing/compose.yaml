@@ -1,0 +1,58 @@
+name: jdih-isolated-tests
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_DB: jdih_test
+      POSTGRES_USER: jdih_test_runner
+      POSTGRES_PASSWORD: isolated_test_only
+    command: ["postgres", "-c", "fsync=off", "-c", "synchronous_commit=off"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jdih_test_runner -d jdih_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    networks: [test-only]
+    volumes:
+      - test-pgdata:/var/lib/postgresql/data
+    mem_limit: 768m
+    cpus: 1.0
+    pids_limit: 128
+    restart: "no"
+
+  test:
+    build:
+      context: ./context
+      dockerfile: Dockerfile
+    environment:
+      YII_ENV: test
+      YII_DEBUG: "0"
+      TEST_DB_DSN: "pgsql:host=postgres;port=5432;dbname=jdih_test"
+      TEST_DB_USER: jdih_test_runner
+      TEST_DB_PASSWORD: isolated_test_only
+      TEST_COOKIE_KEY: isolated-test-cookie-key-not-for-deployment
+      JDIH_TEST_ISOLATED: "1"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [test-only]
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+      - /scratch:rw,nosuid,size=768m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 1536m
+    cpus: 2.0
+    pids_limit: 128
+    restart: "no"
+    command: ["php", "vendor/bin/codecept", "run"]
+
+networks:
+  test-only:
+    internal: true
+
+volumes:
+  test-pgdata:

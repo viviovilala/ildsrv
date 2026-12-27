@@ -40,8 +40,9 @@ class FeedExportFilterTest extends Unit
         $filter = new FeedExportFilter(['tipe' => DokumenJdih::TYPE_PERATURAN]);
         FeedExportFilter::applyToQuery($query, $filter);
 
+        // The project runs on PostgreSQL, so identifiers quote with " not MySQL backticks.
         $sql = $query->createCommand()->getRawSql();
-        $this->assertStringContainsString('`tipe_dokumen`', $sql);
+        $this->assertStringContainsString('"tipe_dokumen"', $sql);
         $this->assertStringContainsString((string) DokumenJdih::TYPE_PERATURAN, $sql);
     }
 
@@ -56,7 +57,7 @@ class FeedExportFilterTest extends Unit
         FeedExportFilter::applyToQuery($query, $filter);
 
         $sql = $query->createCommand()->getRawSql();
-        $this->assertStringContainsString('`updated_at`', $sql);
+        $this->assertStringContainsString('"updated_at"', $sql);
         $this->assertStringContainsString('2024-01-01', $sql);
         $this->assertStringContainsString('2024-06-30 23:59:59', $sql);
     }
@@ -73,7 +74,7 @@ class FeedExportFilterTest extends Unit
         FeedExportFilter::applyToQuery($query, $filter);
 
         $sql = $query->createCommand()->getRawSql();
-        $this->assertStringContainsString('`dokumen_type_id`', $sql);
+        $this->assertStringContainsString('"dokumen_type_id"', $sql);
         foreach ($type->descendantTypeIds() as $id) {
             $this->assertStringContainsString((string) $id, $sql);
         }

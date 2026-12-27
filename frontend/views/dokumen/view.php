@@ -4,6 +4,7 @@ use frontend\models\DataLampiran;
 use frontend\models\DataStatus;
 use frontend\models\DokumenTerkait;
 use frontend\models\PeraturanTerkait;
+use common\components\DocumentStorage;
 use yii\helpers\Html;
 use yii\helpers\Url;
 
@@ -16,9 +17,19 @@ use yii\helpers\Url;
 
 $this->title = $model->judul ?: 'Detail Produk Hukum';
 
-$lampiran = DataLampiran::find()
+$attachments = DataLampiran::find()
     ->where(['id_dokumen' => $model->id])
-    ->one();
+    ->andWhere(['not', ['dokumen_lampiran' => null]])
+    ->andWhere(['<>', 'dokumen_lampiran', ''])
+    ->orderBy(['urutan' => SORT_ASC, 'id' => SORT_ASC])
+    ->all();
+$lampiran = null;
+foreach ($attachments as $attachment) {
+    if ($attachment->isPubliclyAccessible() && DocumentStorage::exists($attachment->dokumen_lampiran)) {
+        $lampiran = $attachment;
+        break;
+    }
+}
 
 $relatedRules = PeraturanTerkait::find()
     ->where(['id_dokumen' => $model->id])
@@ -45,20 +56,19 @@ $statusHistory = DataStatus::find()
 $documentUrl = null;
 $documentFileUrl = null;
 
-if ($lampiran && $lampiran->dokumen_lampiran) {
-
+if ($lampiran && !empty($lampiran->dokumen_lampiran)) {
     $documentUrl = Url::to([
         '/dokumen/download',
-        'id' => $lampiran->dokumen_lampiran,
-        'docId' => $model->id,
+        'id' => $model->id,
+        'attachmentId' => $lampiran->id,
     ]);
 
-    $documentFileUrl = Url::to(
-        '@web/uploads/dokumen/' .
-        rawurlencode($lampiran->dokumen_lampiran)
-    );
+    $documentFileUrl = Url::to([
+        '/dokumen/preview',
+        'id' => $model->id,
+        'attachmentId' => $lampiran->id,
+    ]);
 }
-
 
 /*
 |--------------------------------------------------------------------------
@@ -87,9 +97,30 @@ $this->registerCss(<<<'CSS'
 
 .document-detail-page {
     width: 100%;
-    padding: 34px 24px 72px;
+    /* Extra bottom padding so the fixed Tanya-AI FAB never covers the last
+       metadata row / related-document block (req P1). */
+    padding: 34px 24px 110px;
     background: #f7f7f3;
     color: #1f2a1f;
+}
+
+/* Proportionate headline — overrides the oversized serif rule from redesign.css
+   and jdih-upnvjt.css so long institutional titles don't dominate the page. */
+.document-detail-page .document-detail-hero h1 {
+    margin: 16px 0 10px;
+    color: #1f2a1f;
+    font-family: var(--jdih-sans, Inter, -apple-system, "Segoe UI", Roboto, sans-serif);
+    font-size: clamp(22px, 2vw, 30px);
+    font-weight: 700;
+    line-height: 1.32;
+    letter-spacing: -0.018em;
+    overflow-wrap: anywhere;
+}
+
+.document-detail-hero p {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--jdih-muted, #687067);
 }
 
 .document-detail-page *,
@@ -768,11 +799,27 @@ CSS
              HEADER / HERO
              ================================================= -->
 
-        <main class="document-detail-main">
+        <div class="document-detail-main">
 
             <div class="document-detail-hero">
 
                 <div>
+
+                    <?php
+                    /*
+                     * Breadcrumb: only render the trailing ">" + current-page
+                     * segment when the category abbreviation carries a real
+                     * value. Previously an empty singkatan_jenis fell back to
+                     * the literal '-' placeholder, producing a dangling
+                     * "Beranda > Peraturan > -" that read as a broken link.
+                     */
+                    $crumbCurrent = trim((string) $model->singkatan_jenis);
+                    if ($crumbCurrent !== '' && $crumbCurrent !== '-') {
+                        $crumbCurrent = Html::encode($crumbCurrent);
+                    } else {
+                        $crumbCurrent = '';
+                    }
+                    ?>
 
                     <p>
                         <?= Html::a(
@@ -783,18 +830,16 @@ CSS
                         &nbsp;&gt;&nbsp;
 
                         <?= Html::a(
-                            'Peraturan',
-                            ['/dokumen/peraturan']
+                            'Produk Hukum',
+                            ['/dokumen/index']
                         ) ?>
 
-                        &nbsp;&gt;&nbsp;
-
-                        <span>
-                            <?= Html::encode(
-                                $model->singkatan_jenis
-                                ?: 'Produk Hukum'
-                            ) ?>
-                        </span>
+                        <?php if ($crumbCurrent !== ''): ?>
+                            &nbsp;&gt;&nbsp;
+                            <span>
+                                <?= $crumbCurrent ?>
+                            </span>
+                        <?php endif; ?>
                     </p>
 
 
@@ -848,24 +893,24 @@ CSS
                     <?php endif; ?>
 
 
-                    <?= Html::a(
-                        '<i class="bi bi-share" aria-hidden="true"></i> Bagikan Dokumen',
-                        '#',
-                        [
-                            'class' =>
-                                'document-secondary-action',
-                        ]
-                    ) ?>
+                    <?php
+                    // Absolute canonical URL for the share control. Resolved defensively so the
+                    // view also renders in console/test contexts where no request component
+                    // exists (otherwise Url::current() throws on a null request).
+                    $shareUrl = '';
+                    if (Yii::$app->has('request') && Yii::$app->request !== null) {
+                        try {
+                            $shareUrl = (string) Url::current([], true);
+                        } catch (\Throwable $e) {
+                            Yii::warning('Share URL resolution failed: ' . $e->getMessage());
+                            $shareUrl = '';
+                        }
+                    }
+                    ?>
+                    <?= Html::a('<i class="bi bi-share" aria-hidden="true"></i> <span data-share-label>Bagikan Dokumen</span>', '#', ['class' => 'document-secondary-action', 'data-share-doc' => $shareUrl, 'encode' => false]) ?>
 
 
-                    <?= Html::a(
-                        '<i class="bi bi-magic" aria-hidden="true"></i> Lihat Ringkasan AI',
-                        '#',
-                        [
-                            'class' =>
-                                'document-ai-action',
-                        ]
-                    ) ?>
+                    <?= Html::a('<i class="bi bi-magic" aria-hidden="true"></i> Lihat Ringkasan AI', ['/ai/index', 'id' => $model->id, 'mode' => 'summary'], ['class' => 'document-ai-action']) ?>
 
                 </div>
 
@@ -888,83 +933,55 @@ CSS
                     aria-label="Viewer dokumen PDF"
                 >
 
+                    <?php if ($documentFileUrl): ?>
                     <div class="document-viewer__toolbar">
-
-                        <button
-                            type="button"
-                            aria-label="Perbesar"
-                            title="Perbesar"
-                        >
-                            <i
-                                class="bi bi-zoom-in"
-                                aria-hidden="true"
-                            ></i>
-                        </button>
-
-                        <button
-                            type="button"
-                            aria-label="Perkecil"
-                            title="Perkecil"
-                        >
-                            <i
-                                class="bi bi-zoom-out"
-                                aria-hidden="true"
-                            ></i>
-                        </button>
-
-                        <span>
-                            Halaman 1 dari 42
-                        </span>
-
-                        <button
-                            type="button"
-                            aria-label="Cetak"
-                            title="Cetak"
-                        >
-                            <i
-                                class="bi bi-printer"
-                                aria-hidden="true"
-                            ></i>
-                        </button>
-
-                        <button
-                            type="button"
-                            aria-label="Layar penuh"
-                            title="Layar penuh"
-                        >
-                            <i
-                                class="bi bi-fullscreen"
-                                aria-hidden="true"
-                            ></i>
-                        </button>
-
-                    </div>
-
-
-                    <div class="document-page-preview">
-
-                        <?php if ($documentFileUrl): ?>
-
-                            <iframe
-                                src="<?= Html::encode(
-                                    $documentFileUrl .
-                                    '#toolbar=1&navpanes=0'
-                                ) ?>"
-                                title="PDF <?= Html::encode(
-                                    $model->judul
-                                ) ?>"
-                                loading="lazy"
-                            ></iframe>
-
-                        <?php else: ?>
-
-                            <p>
-                                PDF dokumen belum tersedia.
-                            </p>
-
+                        <span><i class="bi bi-file-earmark-pdf me-1" aria-hidden="true"></i> Pratinjau Naskah Resmi (PDF)</span>
+                        <a href="<?= Html::encode($documentFileUrl) ?>" target="_blank" rel="noopener" class="jdih-btn jdih-btn--secondary jdih-btn--sm" title="Buka PDF di tab baru">
+                            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Tab Baru
+                        </a>
+                        <?php if ($documentUrl): ?>
+                        <a href="<?= Html::encode($documentUrl) ?>" class="jdih-btn jdih-btn--primary jdih-btn--sm" title="Unduh salinan PDF">
+                            <i class="bi bi-download" aria-hidden="true"></i> Unduh
+                        </a>
                         <?php endif; ?>
-
                     </div>
+                    <div class="document-page-preview">
+                        <iframe
+                            src="<?= Html::encode($documentFileUrl . '#toolbar=1&navpanes=0') ?>"
+                            title="PDF <?= Html::encode($model->judul) ?>"
+                            loading="lazy"
+                        ></iframe>
+                    </div>
+                    <?php else: ?>
+                    <div class="document-page-preview document-page-preview--empty" style="min-height: 260px; background: #FFFFFF; padding: 40px 28px; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center;">
+                        <i class="bi bi-file-earmark-text" aria-hidden="true" style="font-size: 40px; color: #174B2B;"></i>
+                        <p style="margin: 0; padding: 0; color: #141E18; font-weight: 700; font-size: 16px;">PDF dokumen belum tersedia.</p>
+                        <p style="margin: 0; padding: 0; color: #3F4D44; font-size: 14px; max-width: 460px;">Dokumen ini tercatat sebagai metadata resmi SIRIDUM JDIH UPN Veteran Jawa Timur. Anda tetap dapat meninjau ringkasan metadata melalui asisten AI.</p>
+                        <?= Html::a('<i class="bi bi-magic" aria-hidden="true"></i> Ringkas Metadata dengan AI', ['/ai/index', 'id' => $model->id, 'mode' => 'summary'], ['class' => 'jdih-btn jdih-btn--primary mt-2']) ?>
+                    </div>
+                    <?php endif; ?>
+
+                    <?php if (count($attachments) > 1): ?>
+                        <div class="document-info-card">
+                            <h2>Lampiran Dokumen</h2>
+                            <?php foreach ($attachments as $attachment): ?>
+                                <p>
+                                    <?= Html::encode($attachment->judul_lampiran) ?>
+                                    <?php if (!$attachment->isPubliclyAccessible()): ?>
+                                        <span>Akses terbatas &mdash; hubungi administrator JDIH.</span>
+                                    <?php elseif (DocumentStorage::exists($attachment->dokumen_lampiran)): ?>
+                                        <?= Html::a('Pratinjau', ['/dokumen/preview', 'id' => $model->id,
+                                            'attachmentId' => $attachment->id], ['target' => '_blank', 'rel' => 'noopener']) ?>
+                                        &middot;
+                                        <?= Html::a('Unduh', ['/dokumen/download', 'id' => $model->id,
+                                            'attachmentId' => $attachment->id]) ?>
+                                    <?php else: ?>
+                                        <span>File belum tersedia.</span>
+                                    <?php endif; ?>
+                                </p>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
 
                 </section>
 
@@ -1072,15 +1089,13 @@ CSS
                                             [
                                                 '/dokumen/download',
                                                 'id' => $model->abstrak,
+                                                'docId' => $model->id,
                                             ]
                                         ) ?>
 
                                     <?php else: ?>
 
-                                        <?= Html::a(
-                                            'Lihat Ringkasan AI',
-                                            '#'
-                                        ) ?>
+                                        <?= Html::a('Lihat Ringkasan AI', ['/ai/index', 'id' => $model->id, 'mode' => 'summary'], ['class' => 'jdih-btn jdih-btn--secondary jdih-btn--sm']) ?>
 
                                     <?php endif; ?>
 
@@ -1217,8 +1232,37 @@ CSS
 
             </div>
 
-        </main>
+        </div>
 
     </div>
 
 </section>
+
+<?php
+// The handler is dependency-free vanilla JS. POS_END avoids pulling in
+// JqueryAsset (which registerJs adds implicitly at POS_READY) and lets the
+// share button work before the ready event fires.
+$shareScript = <<<'JS'
+document.querySelectorAll('[data-share-doc]').forEach(function (btn) {
+    btn.addEventListener('click', function (e) {
+        e.preventDefault();
+        var url = btn.getAttribute('data-share-doc') || window.location.href;
+        var label = btn.querySelector('[data-share-label]');
+        if (navigator.share) {
+            navigator.share({ title: document.title, url: url }).catch(function () {});
+            return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(url).then(function () {
+                if (label) {
+                    var orig = label.textContent;
+                    label.textContent = 'Tautan Disalin!';
+                    setTimeout(function () { label.textContent = orig; }, 2000);
+                }
+            });
+        }
+    });
+});
+JS;
+$this->registerJs($shareScript, \yii\web\View::POS_END);
+?>

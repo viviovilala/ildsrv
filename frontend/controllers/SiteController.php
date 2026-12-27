@@ -7,6 +7,7 @@ use yii\web\Controller;
 use yii\filters\VerbFilter;
 use yii\filters\AccessControl;
 use common\components\DocumentPopularityService;
+use common\components\StatistikService;
 use common\models\MasterKepuasan;
 use common\models\MemberForm;
 use common\models\SurveyKepuasan;
@@ -74,7 +75,32 @@ class SiteController extends Controller
         return $this->render('index', [
             'berita' => $berita,
             'popularDocuments' => DocumentPopularityService::getPopularDocuments(10),
+            'stats' => $this->homeStats(),
         ]);
+    }
+
+    /**
+     * Homepage statistics, taken from the public database rather than hardcoded
+     * numbers. A database problem must never break the homepage, so each value
+     * falls back to 0 and the page still renders.
+     *
+     * @return array{documents:int,news:int,visitors:int}
+     */
+    private function homeStats(): array
+    {
+        $stats = ['documents' => 0, 'news' => 0, 'visitors' => 0];
+
+        try {
+            $stats['documents'] = StatistikService::getTotalPublishedDocuments();
+            // Counted independently: actionIndex() loads only the 3 newest news
+            // items for display, so count($berita) would understate the total.
+            $stats['news'] = (int) \frontend\models\Berita::find()->where(['status' => 1])->count();
+            $stats['visitors'] = StatistikService::getSiteVisitorCount();
+        } catch (\Throwable $e) {
+            Yii::error('Homepage statistics unavailable: ' . $e->getMessage());
+        }
+
+        return $stats;
     }
 
 
@@ -265,14 +291,21 @@ class SiteController extends Controller
         }
     }
 
+    /**
+     * Public "Tentang" page has been retired from navigation. Keep the route
+     * so old links do not 404, and redirect to the Information page.
+     */
     public function actionAbout()
     {
-        return $this->render('about');
+        return $this->redirect(['/site/kontak'], 301);
     }
 
     public function actionTanyaAi()
     {
-        return $this->render('tanya-ai');
+        // The legacy /site/tanya-ai route only rendered the template. The
+        // working assistant lives at /tanya-ai (AiController::actionIndex), so
+        // keep old links alive with a permanent redirect to the real page.
+        return $this->redirect(['/ai/index'], 301);
     }
 
     public function actionKontak()

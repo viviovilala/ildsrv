@@ -1,0 +1,16 @@
+namespace: tests
+actor: Tester
+paths:
+    tests: .
+    output: _output
+    log: _output
+    data: _data
+    helpers: _support
+settings:
+    bootstrap: _bootstrap.php
+    colors: true
+    memory_limit: 1024M
+modules:
+    config:
+        Yii2:
+            configFile: '../testing/config/frontend-test-config.php'

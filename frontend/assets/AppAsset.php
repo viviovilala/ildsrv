@@ -13,6 +13,7 @@ class AppAsset extends AssetBundle
     public $basePath = '@webroot';
     public $baseUrl = '@web/frontend/assets';
     public $css = [
+        ['css/fonts-inter.css', 'appendTimestamp' => true], // self-hosted Inter, no Google Fonts
         ['css/plugins.css', 'appendTimestamp' => true],
         ['search/search.css', 'appendTimestamp' => true],
         'vendor/aos/aos.css',
@@ -26,8 +27,12 @@ class AppAsset extends AssetBundle
         ['css/mobile-menu.css', 'appendTimestamp' => true],
         ['css/jdih-theme.css', 'appendTimestamp' => true],
         ['css/a11y.css', 'appendTimestamp' => true],
+        ['css/jdih-design-system.css', 'appendTimestamp' => true],
         ['css/redesign.css', 'appendTimestamp' => true],
         ['css/document-detail.css', 'appendTimestamp' => true],
+        ['css/catalog-fix.css', 'appendTimestamp' => true],
+        ['css/ai-workspace.css', 'appendTimestamp' => true], // registered: AI workspace styles
+        ['css/contrast-polish.css', 'appendTimestamp' => true],
     ];
 
     public $js = [

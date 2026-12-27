@@ -90,16 +90,25 @@ class StatistikService
             ->andWhere(['<>', 'jenis_peraturan', ''])
             ->groupBy('jenis_peraturan')
             ->orderBy(['total' => SORT_DESC])
-            ->limit(15)
             ->asArray()
             ->all();
 
-        $result = [];
+        $merged = [];
         foreach ($rows as $row) {
-            $result[$row['jenis_peraturan']] = (int) $row['total'];
+            $raw = trim((string) $row['jenis_peraturan']);
+            if ($raw === '') {
+                continue;
+            }
+            $key = mb_strtolower($raw);
+            $label = mb_convert_case($key, MB_CASE_TITLE, 'UTF-8');
+            $label = preg_replace_callback('/\b(uu|pp|perpu|perpres|keppres|permen|kepmen|sk|upn|jdih|puu)\b/iu', static function ($m) {
+                return mb_strtoupper($m[1]);
+            }, $label) ?? $label;
+            $merged[$label] = ($merged[$label] ?? 0) + (int) $row['total'];
         }
 
-        return $result;
+        arsort($merged);
+        return array_slice($merged, 0, 15, true);
     }
 
     public static function getDocumentVisitorCount(): int

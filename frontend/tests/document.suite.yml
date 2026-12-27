@@ -1,0 +1,4 @@
+actor: DocumentTester
+modules:
+    enabled:
+        - Asserts

@@ -64,15 +64,35 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
     object-position:center;
 }
 
+/* Hero decorative layers: green gradient for text contrast + shaded kawung
+   batik backdrop on the right. The kawung lives on a dedicated aria-hidden
+   element (.hero-kawung) because ::before/::after are contested by other
+   stylesheets; the gradient stays on ::after. */
 .search-landing-container::after{
     content:"";
     position:absolute;
     inset:0;
     z-index:1;
+    pointer-events:none;
     background:linear-gradient(90deg,rgba(25,57,20,.88) 0%,rgba(25,57,20,.72) 43%,rgba(25,57,20,.18) 100%);
 }
 
-.search-landing-container > *:not(.search-landing-media){
+.hero-kawung{
+    position:absolute;
+    top:0;right:0;bottom:0;
+    width:48%;
+    z-index:1;
+    pointer-events:none;
+    background-image:url("/images/patterns/kawung-gold.svg");
+    background-repeat:repeat;
+    background-size:78px 78px;
+    background-position:right center;
+    opacity:.32;
+    -webkit-mask-image:linear-gradient(to left,#000 0%,rgba(0,0,0,.6) 50%,transparent 100%);
+    mask-image:linear-gradient(to left,#000 0%,rgba(0,0,0,.6) 50%,transparent 100%);
+}
+
+.search-landing-container > *:not(.search-landing-media):not(.hero-kawung){
     position:relative;
     z-index:2;
 }
@@ -349,7 +369,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
     display:flex;
     flex-wrap:wrap;
     gap:12px;
-    color:#747c73;
+    color:#6b736a;
     font-size:.65rem;
 }
 .regulation-status{
@@ -416,7 +436,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
     object-fit:cover;
 }
 .news-home-card__body{padding:15px 17px 17px;}
-.news-home-card__date{color:#7b8278;font-size:.66rem;}
+.news-home-card__date{color:#6d746b;font-size:.66rem;}
 .news-home-card__title{
     margin:8px 0;
     font-family:Georgia,"Times New Roman",serif;
@@ -480,16 +500,25 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
          ========================================================== -->
     <section class="search-landing-container">
         <picture class="search-landing-media" aria-hidden="true">
+            <!-- Responsive campus wallpaper: mobile/tablet pull smaller variants. -->
+            <source
+                media="(max-width: 767px)"
+                srcset="<?= Html::encode(Url::to('@web/images/campus/campus-rektorat-mobile.jpg')) ?>">
+            <source
+                media="(max-width: 1199px)"
+                srcset="<?= Html::encode(Url::to('@web/images/campus/campus-rektorat-tablet.jpg')) ?>">
             <img
-                src="<?= Html::encode($heroPng) ?>"
+                src="<?= Html::encode(Url::to('@web/images/campus/campus-rektorat-desktop.jpg')) ?>"
                 alt=""
                 class="search-landing-bg"
                 width="1600"
-                height="700"
+                height="683"
                 fetchpriority="high"
                 decoding="async"
             >
         </picture>
+
+        <div class="hero-kawung" aria-hidden="true"></div>
 
         <h1 class="hero-brand" data-aos="fade-up">
             Informasi <span class="hero-gold">Hukum</span>
@@ -529,7 +558,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
 
             <div class="home-collection-grid">
 
-                <a href="<?= Url::to(['dokumen/peraturan']) ?>"
+                <a href="<?= Url::to(['dokumen/index']) ?>"
                    class="home-collection-card home-collection-card--main">
                     <div>
                         <div class="collection-icon">
@@ -546,7 +575,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
                     </span>
                 </a>
 
-                <a href="<?= Url::to(['dokumen/monografi']) ?>"
+                <a href="<?= Url::to(['dokumen/index']) ?>"
                    class="home-collection-card home-collection-card--mono">
                     <div class="collection-icon"><i class="bi bi-book"></i></div>
                     <div>
@@ -555,7 +584,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
                     </div>
                 </a>
 
-                <a href="<?= Url::to(['dokumen/artikel']) ?>"
+                <a href="<?= Url::to(['dokumen/index']) ?>"
                    class="home-collection-card home-collection-card--artikel">
                     <div class="collection-icon"><i class="bi bi-journal-text"></i></div>
                     <div>
@@ -564,7 +593,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
                     </div>
                 </a>
 
-                <a href="<?= Url::to(['dokumen/putusan']) ?>"
+                <a href="<?= Url::to(['dokumen/index']) ?>"
                    class="home-collection-card home-collection-card--putusan">
                     <div class="collection-icon"><i class="bi bi-balance-scale"></i></div>
                     <div>
@@ -573,7 +602,7 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
                     </div>
                 </a>
 
-                <a href="<?= Url::to(['dokumen/artikel']) ?>"
+                <a href="<?= Url::to(['dokumen/index']) ?>"
                    class="home-collection-card home-collection-card--journal">
                     <div class="collection-icon"><i class="bi bi-newspaper"></i></div>
                     <div class="collection-content">
@@ -599,6 +628,8 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
 
     <!-- ==========================================================
          STATISTIK
+         Nilai diambil dari database publik, bukan angka statis: angka
+         hardcoded akan salah begitu data SIRIDUM berubah.
          ========================================================== -->
     <section class="home-stats">
         <div class="container">
@@ -606,20 +637,20 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
 
                 <div class="home-stat">
                     <i class="bi bi-archive"></i>
-                    <strong>271+</strong>
-                    <span>Produk Hukum (Artikel, Monografi, Peraturan)</span>
+                    <strong><?= number_format($stats['documents'], 0, ',', '.') ?></strong>
+                    <span>Produk Hukum Terpublikasi</span>
                 </div>
 
                 <div class="home-stat">
                     <i class="bi bi-share"></i>
-                    <strong>9+</strong>
-                    <span>Publikasi Internal &amp; Pojok Kejaksaan</span>
+                    <strong><?= number_format($stats['news'], 0, ',', '.') ?></strong>
+                    <span>Berita &amp; Publikasi Internal</span>
                 </div>
 
                 <div class="home-stat">
                     <i class="bi bi-people"></i>
-                    <strong>3069+</strong>
-                    <span>Kunjungan Terverifikasi Hari Ini</span>
+                    <strong><?= number_format($stats['visitors'], 0, ',', '.') ?></strong>
+                    <span>Kunjungan Tercatat</span>
                 </div>
 
             </div>
@@ -635,64 +666,55 @@ $totalTidakBerlaku  = Dokumen::find()->where(['status' => 'Tidak Berlaku', 'is_p
 
             <div class="home-section-head">
                 <h2 class="home-section-title">Peraturan Terbaru</h2>
-                <a href="<?= Url::to(['dokumen/peraturan']) ?>" class="home-section-link">
+                <a href="<?= Url::to(['dokumen/index']) ?>" class="home-section-link">
                     Lihat Semua <i class="bi bi-chevron-right"></i>
                 </a>
             </div>
 
+            <?php
+            $latestDocs = Dokumen::find()
+                ->where(['is_publish' => 1, 'tipe_dokumen' => Dokumen::TYPE_PERATURAN])
+                ->orderBy(['tahun_terbit' => SORT_DESC, 'id' => SORT_DESC])
+                ->limit(3)
+                ->all();
+            ?>
             <div class="regulation-list">
-
-                <article class="regulation-item">
-                    <span class="regulation-badge">KEP-REKTOR</span>
-                    <div>
-                        <h3 class="regulation-title">
-                            Keputusan Rektor No. 45/UN63/2024 tentang Penetapan Kalender Akademik Semester Gasal
-                        </h3>
-                        <div class="regulation-meta">
-                            <span><i class="bi bi-calendar3"></i> 15 Okt 2024</span>
-                            <span><i class="bi bi-download"></i> 1.2k Unduhan</span>
-                            <span class="regulation-status">BERLAKU</span>
+                <?php if (!empty($latestDocs)): ?>
+                    <?php foreach ($latestDocs as $regDoc): ?>
+                        <?php
+                        $regStatus = trim((string) ($regDoc->status ?: 'Berlaku'));
+                        $regRevoked = stripos($regStatus, 'cabut') !== false || stripos($regStatus, 'tidak') !== false;
+                        $regBadge = strtoupper(trim((string) ($regDoc->singkatan_jenis ?: $regDoc->bentuk_peraturan ?: 'PERATURAN')));
+                        $regDate = $regDoc->tanggal_penetapan ? date('d M Y', strtotime($regDoc->tanggal_penetapan)) : ((string) ($regDoc->tahun_terbit ?: '-'));
+                        ?>
+                        <article class="regulation-item">
+                            <span class="regulation-badge"><?= Html::encode(mb_strimwidth($regBadge, 0, 18, '')) ?></span>
+                            <div>
+                                <h3 class="regulation-title">
+                                    <?= Html::a(Html::encode($regDoc->judul), ['/dokumen/view', 'id' => $regDoc->id], ['style' => 'color: inherit; text-decoration: none;']) ?>
+                                </h3>
+                                <div class="regulation-meta">
+                                    <span><i class="bi bi-calendar3" aria-hidden="true"></i> <?= Html::encode($regDate) ?></span>
+                                    <?php if (!empty($regDoc->nomor_peraturan)): ?>
+                                        <span><i class="bi bi-hash" aria-hidden="true"></i> <?= Html::encode($regDoc->nomor_peraturan) ?></span>
+                                    <?php endif; ?>
+                                    <span class="regulation-status<?= $regRevoked ? ' regulation-status--revoked' : '' ?>"><?= Html::encode(mb_strtoupper($regStatus)) ?></span>
+                                </div>
+                            </div>
+                            <a href="<?= Url::to(['/dokumen/view', 'id' => $regDoc->id]) ?>" class="regulation-action">
+                                <i class="bi bi-eye" aria-hidden="true"></i> Lihat Detail
+                            </a>
+                        </article>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <article class="regulation-item">
+                        <span class="regulation-badge">PERATURAN</span>
+                        <div>
+                            <h3 class="regulation-title">Telusuri Katalog Produk Hukum UPN Veteran Jawa Timur</h3>
                         </div>
-                    </div>
-                    <a href="<?= Url::to(['dokumen/peraturan']) ?>" class="regulation-action">
-                        <i class="bi bi-file-earmark-pdf"></i> Download PDF
-                    </a>
-                </article>
-
-                <article class="regulation-item">
-                    <span class="regulation-badge">PER-UNIVERSITAS</span>
-                    <div>
-                        <h3 class="regulation-title">
-                            Peraturan Universitas No. 12 Tahun 2024 Mengenai Kode Etik Dosen dan Tenaga Kependidikan
-                        </h3>
-                        <div class="regulation-meta">
-                            <span><i class="bi bi-calendar3"></i> 02 Okt 2024</span>
-                            <span><i class="bi bi-download"></i> 850 Unduhan</span>
-                            <span class="regulation-status">BERLAKU</span>
-                        </div>
-                    </div>
-                    <a href="<?= Url::to(['dokumen/peraturan']) ?>" class="regulation-action">
-                        <i class="bi bi-file-earmark-pdf"></i> Download PDF
-                    </a>
-                </article>
-
-                <article class="regulation-item">
-                    <span class="regulation-badge">KEP-REKTOR</span>
-                    <div>
-                        <h3 class="regulation-title">
-                            Keputusan Rektor No. 11/UN63/2023 tentang Pedoman Operasional Standar Kemahasiswaan
-                        </h3>
-                        <div class="regulation-meta">
-                            <span><i class="bi bi-calendar3"></i> 12 Jan 2023</span>
-                            <span><i class="bi bi-download"></i> 2.4k Unduhan</span>
-                            <span class="regulation-status regulation-status--revoked">DICABUT</span>
-                        </div>
-                    </div>
-                    <a href="<?= Url::to(['dokumen/peraturan']) ?>" class="regulation-action">
-                        <i class="bi bi-clock-history"></i> Lihat Riwayat
-                    </a>
-                </article>
-
+                        <a href="<?= Url::to(['dokumen/index']) ?>" class="regulation-action">Buka Katalog</a>
+                    </article>
+                <?php endif; ?>
             </div>
         </div>
     </section>

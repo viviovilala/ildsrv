@@ -1,6 +1,7 @@
 <?php
 
 use yii\helpers\Html;
+use common\components\DocumentStorage;
 use kartik\grid\GridView;
 ?>
 
@@ -36,22 +37,28 @@ use kartik\grid\GridView;
                 'label' => 'Dokumen Lampiran',
                 'format' => 'html',
                 'value' => function ($data) {
-                    return Html::a($data->dokumen_lampiran, ['download', 'id' => $data->dokumen_lampiran], ['target' => '_blank']);
+                    return empty($data->dokumen_lampiran) ? 'Belum ada berkas lampiran.' : Html::a(
+                        Html::encode($data->dokumen_lampiran),
+                        ['download', 'id' => $data->id_dokumen, 'attachment' => $data->id],
+                        ['target' => '_blank', 'rel' => 'noopener', 'data-pjax' => 0]
+                    );
                 }
             ],
             [
-                'label' => 'URL Lampiran',
-                'value' => 'url_lampiran',
+                'label' => 'Status File',
+                'value' => function ($data) {
+                    return DocumentStorage::exists((string) $data->dokumen_lampiran) ? 'Tersedia' : 'Berkas tidak ditemukan';
+                },
             ],
             [
-                'attribute' => 'created_by',
+                'attribute' => '_created_by',
                 'value' => function ($data) {
                     return $data->getUserInput($data->_created_by);
                 },
             ],
 
             [
-                'attribute' => 'updated_by',
+                'attribute' => '_updated_by',
                 'value' => function ($data) {
                     return $data->getUserInput($data->_updated_by);
                 },

@@ -22,6 +22,7 @@ $this->params['breadcrumbs'][] = $this->title;
         <li><a href="#tab_8" data-toggle="tab">Status</a></li>
         <li><a href="#tab_10" data-toggle="tab">Abstrak</a></li>
         <li><a href="#tab_9" data-toggle="tab">Log User</a></li>
+        <li><a href="#tab_lampiran" data-toggle="tab">Lampiran PDF</a></li>
     </ul>
 
     <div class="tab-content">
@@ -55,6 +56,13 @@ $this->params['breadcrumbs'][] = $this->title;
         <div class=" tab-pane" id="tab_9">
             <?= $this->render('log/_log', ['log' => $log]) ?>
         </div>
+
+        <div class="tab-pane" id="tab_lampiran">
+    <?= $this->render('lampiran/_lampiran', [
+        'lampiran' => $lampiran,
+        'id' => $model->id,
+    ]) ?>
+</div>
     </div>
 
 
